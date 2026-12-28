@@ -1,0 +1,1007 @@
+<!DOCTYPE html><html lang="pt-BR" ><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NotaMax</title>
+  <meta name="claude:search" content="Site da NotaMax, mentoria de ENEM, redação e trabalhos acadêmicos. Mostra aulas, planos e preços, e tem simulado de Humanas cronometrado, treino de redação, gerador de referência ABNT e contato por WhatsApp. Visual azul-marinho com laranja e verde. Também: site de cursinho, landing page de professor particular.">
+  <meta name="description" content="Mentoria ENEM, redação e TCC com o Prof. Me. Nilton Varnier. Correção humana, simulados e aulas online.">
+  <link rel="stylesheet" href="site.css">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .perspective-1000 { perspective: 1000px; }
+    .card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      box-shadow: 0 14px 0 -4px #071933, 0 22px 35px rgba(3, 12, 28, 0.55);
+    }
+    .card-3d:hover {
+      transform: translateY(-6px) rotateX(3deg) rotateY(-2deg);
+      box-shadow: 0 20px 0 -4px #C2410C, 0 28px 45px rgba(3, 12, 28, 0.7);
+    }
+    .card-3d-light {
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      box-shadow: 0 12px 0 -4px #CBD5E1, 0 20px 30px rgba(3, 12, 28, 0.45);
+    }
+    .card-3d-light:hover {
+      transform: translateY(-6px) rotateX(2deg) rotateY(2deg);
+      box-shadow: 0 18px 0 -4px #F97316, 0 26px 40px rgba(3, 12, 28, 0.65);
+    }
+    .badge-3d {
+      box-shadow: 0 4px 0 #7C2D12, 0 8px 14px rgba(0, 0, 0, 0.35);
+    }
+    html { scroll-padding-top: 88px; color-scheme: light; } body { overflow-x: clip; }
+    #nav a.on { background: #C2410C; color: #fff; }
+    .btn-g,.btn-o,.btn-l { display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:46px; padding:10px 20px; border-radius:12px; font:700 15px/1.25 Lato,sans-serif; color:#fff; background:#006D30; }
+    .btn-o { background:#C2410C; } .btn-l { background:#fff; color:#0F172A; border:1px solid #94A3B8; }
+    .btn-g:hover,.btn-o:hover { filter:brightness(1.12); } .btn-l:hover { background:#FFEDD5; } button:disabled { opacity:.45; }
+    .back { color:#FFEDD5; font-weight:700; align-self:flex-start; padding-block:10px; }
+    .fld { display:flex; flex-direction:column; gap:6px; font-weight:700; font-size:14px; min-width:0; }
+    .fld input,.fld select,.fld textarea { width:100%; font:400 16px/1.5 Lato,sans-serif; color:#0F172A; background-color:#F8FAFC; border:1px solid #94A3B8; border-radius:12px; padding:10px 14px; } .fld select { padding-right:40px; text-overflow:ellipsis; }
+    .opt { text-align:left; padding:12px 16px; border-radius:12px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:15px; } .opt:hover { background:#FFEDD5; }
+    .opt.certa { background:#DCFCE7; border-color:#006D30; } .opt.errada,.opt.sel { background:#FFEDD5; border-color:#C2410C; font-weight:700; }
+    body.ferramenta .zap { display:none; } @media (max-width:640px) { .zap { padding:0; width:56px; justify-content:center; } .zap span:last-child { display:none; } }
+    .num { width:44px; height:44px; border-radius:12px; border:1px solid #264E86; background:#112E57; font-weight:700; } .num.feita { background:#006D30; } .num.atual { outline:3px solid #F97316; }
+    a:focus-visible,button:focus-visible,summary:focus-visible { outline:3px solid #F97316; outline-offset:2px; }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+  </style>
+</head>
+<body class="bg-blue-ground text-ink-light font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOPO FIXO AZUL -->
+  <header class="sticky top-0 z-40 bg-blue-surface/95 backdrop-blur border-b border-blue-border shadow-md">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+      <a href="#inicio" class="flex items-center gap-3 min-w-0">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-orange-accent text-ink-light shrink-0 shadow-sm">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">school</span>
+        </span>
+        <div class="flex flex-col min-w-0">
+          <span class="font-headline text-title-md text-ink-light leading-none">NotaMax</span>
+          <span class="font-body text-label-sm text-ink-muted truncate">Prof. Me. Nilton Varnier</span>
+        </div>
+      </a>
+
+      <nav id="nav" aria-label="Navegação principal" class="hidden lg:flex items-center gap-1 bg-blue-ground/80 px-2 py-1.5 rounded-full border border-blue-border">
+        <a href="#inicio" class="px-4 py-1.5 rounded-full font-body text-label-md text-ink-muted hover:text-ink-light hover:bg-blue-card transition-colors">Início</a>
+        <a href="#aulas-slider" class="px-4 py-1.5 rounded-full font-body text-label-md text-ink-muted hover:text-ink-light hover:bg-blue-card transition-colors">Aulas</a>
+        <a href="#trabalhos" class="px-4 py-1.5 rounded-full font-body text-label-md text-ink-muted hover:text-ink-light hover:bg-blue-card transition-colors">Trabalhos</a>
+        <a href="#simulacao-3d" class="px-4 py-1.5 rounded-full font-body text-label-md text-ink-muted hover:text-ink-light hover:bg-blue-card transition-colors">Simulado 3D</a>
+        <a href="#planos-enem" class="px-4 py-1.5 rounded-full font-body text-label-md text-ink-muted hover:text-ink-light hover:bg-blue-card transition-colors">Planos</a>
+        <a href="#avaliacoes" class="px-4 py-1.5 rounded-full font-body text-label-md text-ink-muted hover:text-ink-light hover:bg-blue-card transition-colors">Avaliações</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href="https://wa.me/5553999428130?text=Olá!%20Quero%20saber%20sobre%20a%20Mentoria%20ENEM." class="hidden sm:inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-full bg-green-cta text-ink-light font-body text-label-md shadow-md hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+          <span>Falar no WhatsApp</span>
+        </a>
+        <button id="mobile-menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobile-menu" class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl bg-blue-card text-ink-light border border-blue-border">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" hidden class="lg:hidden bg-blue-surface border-t border-blue-border px-5 py-4">
+      <nav class="flex flex-col gap-3" aria-label="Menu móvel">
+        <a href="#aulas-slider" class="py-1.5 font-body text-label-lg text-ink-light">Aulas e Matérias</a>
+        <a href="#trabalhos" class="py-1.5 font-body text-label-lg text-ink-light">Tipos de Trabalhos</a>
+        <a href="#simulacao-3d" class="py-1.5 font-body text-label-lg text-orange-soft">Simulação ENEM 3D</a>
+        <a href="#planos-enem" class="py-1.5 font-body text-label-lg text-ink-light">8 Planos de Estudo</a>
+        <a href="#avaliacoes" class="py-1.5 font-body text-label-lg text-ink-muted">Avaliações</a>
+        <a href="#simulado" class="py-1.5 font-body text-label-lg text-ink-light">Fazer simulado grátis</a>
+        <a href="#redacao" class="py-1.5 font-body text-label-lg text-ink-light">Treino de redação</a>
+        <a href="#tcc" class="py-1.5 font-body text-label-lg text-ink-light">Mentoria de TCC</a>
+        <a href="#contato" class="py-1.5 font-body text-label-lg text-ink-light">Contato</a>
+        <a href="https://wa.me/5553999428130?text=Olá!%20Quero%20melhorar%20minha%20nota%20no%20ENEM." class="inline-flex items-center justify-center gap-2 min-h-12 px-5 py-3 rounded-xl bg-green-cta text-ink-light font-body text-label-lg">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+          <span>Falar no WhatsApp</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="home" class="view flex-1">
+
+    <!-- HERO MODELO APP COM QUIZ INTERATIVO -->
+    <section id="inicio" class="py-12 md:py-16 bg-gradient-to-b from-blue-surface to-blue-ground border-b border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <div class="inline-flex items-center gap-2 self-start px-4 py-1.5 rounded-full bg-orange-soft text-on-orange-soft">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">bolt</span>
+            <span class="font-body text-label-sm">Mentoria ENEM · Redação, Humanas &amp; Simulados</span>
+          </div>
+
+          <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-ink-light text-balance">
+            Destrave sua nota no ENEM com correção humana e aulas que fazem sentido.
+          </h1>
+
+          <p class="font-body text-body-lg text-ink-muted max-w-prose">
+            Nada de plataforma robótica. Você estuda com o Prof. Me. Nilton Varnier, recebe áudio explicativo na redação e treina História, Geografia e Hotelaria com foco real na prova.
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <a href="https://wa.me/5553999428130?text=Olá!%20Quero%20fazer%20meu%20diagnóstico%20para%20o%20ENEM." class="inline-flex items-center justify-center gap-2 min-h-14 px-7 py-3.5 rounded-xl bg-green-cta text-ink-light font-body text-label-lg shadow-lg hover:opacity-95 transition-opacity">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat</span>
+              <span>Quero diagnóstico gratuito</span>
+            </a>
+            <a href="#planos-enem" class="inline-flex items-center justify-center gap-2 min-h-14 px-7 py-3.5 rounded-xl bg-orange-accent text-ink-light font-body text-label-lg shadow-md hover:opacity-95 transition-opacity">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">workspace_premium</span>
+              <span>Ver planos ENEM</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-4 border-t border-blue-border">
+            <div>
+              <p class="font-mono text-title-lg text-orange-soft">48h</p>
+              <p class="font-body text-body-sm text-ink-muted">Prazo da correção</p>
+            </div>
+            <div>
+              <p class="font-mono text-title-lg text-green-soft">5</p>
+              <p class="font-body text-body-sm text-ink-muted">Competências comentadas</p>
+            </div>
+            <div>
+              <p class="font-mono text-title-lg text-ink-light">100%</p>
+              <p class="font-body text-body-sm text-ink-muted">Online e humano</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- WIDGET APP: MINI SIMULADO INTERATIVO -->
+        <div class="lg:col-span-5">
+          <div class="bg-card-white text-card-ink rounded-2xl p-6 border-2 border-orange-bright shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-card-border">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-orange-soft text-on-orange-soft">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+                </span>
+                <div>
+                  <h2 class="font-headline text-title-md text-card-ink leading-tight">Teste Rápido ENEM</h2>
+                  <p class="font-body text-label-sm text-card-muted">Questão modelo INEP · Humanas</p>
+                </div>
+              </div>
+              <span id="quiz-progress" class="px-2.5 py-1 rounded-full bg-green-soft text-on-green-soft font-mono text-label-sm">1/2</span>
+            </div>
+
+            <p id="quiz-question" class="font-body text-body-md text-card-ink font-bold">
+              Na redação do ENEM, o que garante a nota máxima (200 pontos) na Competência 5 (Proposta de Intervenção)?
+            </p>
+
+            <div id="quiz-options" class="flex flex-col gap-2.5">
+              <button type="button" data-correct="false" class="quiz-opt text-left px-4 py-3 rounded-xl border border-card-border bg-slate-50 hover:bg-orange-soft/50 font-body text-body-sm text-card-ink transition-colors">
+                A) Citar dois filósofos famosos no último parágrafo.
+              </button>
+              <button type="button" data-correct="true" class="quiz-opt text-left px-4 py-3 rounded-xl border border-card-border bg-slate-50 hover:bg-orange-soft/50 font-body text-body-sm text-card-ink transition-colors">
+                B) Apresentar 5 elementos: agente, ação, meio/modo, finalidade e detalhamento.
+              </button>
+              <button type="button" data-correct="false" class="quiz-opt text-left px-4 py-3 rounded-xl border border-card-border bg-slate-50 hover:bg-orange-soft/50 font-body text-body-sm text-card-ink transition-colors">
+                C) Escrever uma conclusão curta com apenas o problema repetido.
+              </button>
+            </div>
+
+            <div id="quiz-feedback" hidden class="p-3 rounded-xl text-body-sm font-body"></div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-card-border">
+              <button id="quiz-next-btn" type="button" class="px-4 py-2 rounded-lg bg-orange-accent text-ink-light font-body text-label-sm hover:opacity-95">
+                Próxima questão
+              </button>
+              <a href="#simulado" class="font-body text-label-sm text-green-cta underline">
+                Quero simulado completo →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDER DE AULAS E MATÉRIAS -->
+    <section id="aulas-slider" class="py-12 md:py-16 bg-blue-ground">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span class="font-body text-label-sm text-orange-soft uppercase tracking-wider">Escola, Faculdade &amp; ENEM</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">Aulas e Trilhas de Estudo</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="aulas-prev" type="button" aria-label="Anterior" class="w-10 h-10 rounded-full bg-blue-card border border-blue-border text-ink-light inline-flex items-center justify-center hover:bg-orange-accent transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+            </button>
+            <button id="aulas-next" type="button" aria-label="Próximo" class="w-10 h-10 rounded-full bg-blue-card border border-blue-border text-ink-light inline-flex items-center justify-center hover:bg-orange-accent transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="aulas-track" class="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-2">
+          <article class="snap-start shrink-0 w-[82%] sm:w-[290px] bg-blue-card rounded-2xl border border-blue-border overflow-hidden flex flex-col">
+            <img src="images/image_1.jpg" alt="Redação ENEM" class="w-full h-40 object-cover">
+            <div class="p-5 flex flex-col gap-2 flex-1 justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-orange-soft text-on-orange-soft text-label-sm font-body mb-2">Redação</span>
+                <h3 class="font-headline text-title-md text-ink-light">Redação Nota 900+</h3>
+                <p class="font-body text-body-sm text-ink-muted mt-1">Estrutura argumentativa e correção comentada em áudio.</p>
+              </div>
+              <a href="https://wa.me/5553999428130?text=Quero%20aulas%20de%20Redação%20ENEM" class="mt-3 inline-flex items-center gap-1 text-green-soft font-body text-label-sm">
+                <span>Saber mais</span>
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="snap-start shrink-0 w-[82%] sm:w-[290px] bg-blue-card rounded-2xl border border-blue-border overflow-hidden flex flex-col">
+            <img src="images/image_2.jpg" alt="Aulas de História" class="w-full h-40 object-cover">
+            <div class="p-5 flex flex-col gap-2 flex-1 justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-green-soft text-on-green-soft text-label-sm font-body mb-2">Humanas</span>
+                <h3 class="font-headline text-title-md text-ink-light">História do Brasil e Geral</h3>
+                <p class="font-body text-body-sm text-ink-muted mt-1">Interpretação de fontes e eixos que mais caem no vestibular.</p>
+              </div>
+              <a href="https://wa.me/5553999428130?text=Quero%20aulas%20de%20História" class="mt-3 inline-flex items-center gap-1 text-green-soft font-body text-label-sm">
+                <span>Saber mais</span>
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="snap-start shrink-0 w-[82%] sm:w-[290px] bg-blue-card rounded-2xl border border-blue-border overflow-hidden flex flex-col">
+            <img src="images/image_3.jpg" alt="Aulas de Geografia" class="w-full h-40 object-cover">
+            <div class="p-5 flex flex-col gap-2 flex-1 justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-orange-soft text-on-orange-soft text-label-sm font-body mb-2">Atualidades</span>
+                <h3 class="font-headline text-title-md text-ink-light">Geografia &amp; Geopolítica</h3>
+                <p class="font-body text-body-sm text-ink-muted mt-1">Clima, agronegócio, urbanização e conflitos globais sem decoreba.</p>
+              </div>
+              <a href="https://wa.me/5553999428130?text=Quero%20aulas%20de%20Geografia" class="mt-3 inline-flex items-center gap-1 text-green-soft font-body text-label-sm">
+                <span>Saber mais</span>
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="snap-start shrink-0 w-[82%] sm:w-[290px] bg-blue-card rounded-2xl border border-blue-border overflow-hidden flex flex-col">
+            <img src="images/image_4.jpg" alt="Aulas de Hotelaria e Turismo" class="w-full h-40 object-cover">
+            <div class="p-5 flex flex-col gap-2 flex-1 justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-green-soft text-on-green-soft text-label-sm font-body mb-2">Faculdade</span>
+                <h3 class="font-headline text-title-md text-ink-light">Hotelaria &amp; Turismo</h3>
+                <p class="font-body text-body-sm text-ink-muted mt-1">Aulas e orientação acadêmica com professor mestre.</p>
+              </div>
+              <a href="https://wa.me/5553999428130?text=Quero%20aulas%20de%20Hotelaria%20e%20Turismo" class="mt-3 inline-flex items-center gap-1 text-green-soft font-body text-label-sm">
+                <span>Saber mais</span>
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="snap-start shrink-0 w-[82%] sm:w-[290px] bg-blue-card rounded-2xl border border-blue-border overflow-hidden flex flex-col">
+            <img src="images/image_5.jpg" alt="Testes e Simulados ENEM" class="w-full h-40 object-cover">
+            <div class="p-5 flex flex-col gap-2 flex-1 justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-orange-soft text-on-orange-soft text-label-sm font-body mb-2">Testes</span>
+                <h3 class="font-headline text-title-md text-ink-light">Simulados Comentados</h3>
+                <p class="font-body text-body-sm text-ink-muted mt-1">Baterias cronometradas para não perder tempo entre duas opções.</p>
+              </div>
+              <a href="https://wa.me/5553999428130?text=Quero%20os%20Simulados%20ENEM" class="mt-3 inline-flex items-center gap-1 text-green-soft font-body text-label-sm">
+                <span>Saber mais</span>
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOVOS TIPOS DE TRABALHOS ACADÊMICOS -->
+    <section id="trabalhos" class="py-12 md:py-16 bg-blue-surface border-t border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="flex flex-col gap-2 max-w-2xl">
+            <span class="inline-flex self-start px-3 py-1 rounded-full bg-orange-soft text-on-orange-soft font-body text-label-sm">
+              Orientação &amp; Revisão Acadêmica
+            </span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">
+              Tipos de Trabalhos que Destravamos
+            </h2>
+            <p class="font-body text-body-md text-ink-muted">
+              Não fazemos o trabalho por você: orientamos, estruturamos e revisamos cada linha com padrão universitário e normas ABNT.
+            </p>
+          </div>
+          <a href="https://wa.me/5553999428130?text=Olá!%20Preciso%20de%20ajuda%20em%20um%20trabalho%20acadêmico." class="inline-flex self-start items-center gap-2 px-5 py-3 rounded-xl bg-green-cta text-ink-light font-body text-label-md shadow-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+            <span>Consultar meu trabalho</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 perspective-1000">
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-orange-accent text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">article</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">Artigos Científicos</h3>
+              <p class="font-body text-body-sm text-ink-muted">Estrutura IMRaD, citações diretas/indiretas e revisão para revistas ou disciplinas.</p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20ajuda%20com%20Artigo%20Científico" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Solicitar orientação</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-green-cta text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">TCC &amp; Monografia</h3>
+              <p class="font-body text-body-sm text-ink-muted">Do tema e problema de pesquisa até a revisão final para a banca examinadora.</p>
+            </div>
+            <a href="#tcc" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Destravar TCC</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-orange-accent text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">science</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">Projetos de Pesquisa</h3>
+              <p class="font-body text-body-sm text-ink-muted">Objetivos, justificativa, metodologia científica e cronograma sem erro.</p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20ajuda%20no%20Projeto%20de%20Pesquisa" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Montar projeto</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-green-cta text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">co_present</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">Slides &amp; Banca 3D</h3>
+              <p class="font-body text-body-sm text-ink-muted text-balance">Roteiro de fala de 10 minutos, slides limpos e treino de banca.</p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20treinar%20para%20a%20Banca" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Preparar defesa</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-orange-accent text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">rate_review</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">Resenhas Críticas</h3>
+              <p class="font-body text-body-sm text-ink-muted">Análise crítica de livros e artigos para disciplinas da faculdade e pós.</p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20orientação%20em%20Resenha%20ou%20Fichamento" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Ver detalhes</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-green-cta text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">assignment_turned_in</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">Relatórios de Estágio</h3>
+              <p class="font-body text-body-sm text-ink-muted">Organização das atividades, diário de campo e conclusão técnica em Hotelaria e áreas afins.</p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20ajuda%20com%20Relatório%20de%20Estágio" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Organizar relatório</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-orange-accent text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_list_numbered</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">Formatação ABNT Express</h3>
+              <p class="font-body text-body-sm text-ink-muted">Margens, sumário automático, referências NBR 6023 e citações em até 48h.</p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Preciso%20de%20Formatação%20ABNT%20Express" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Formatar agora</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d bg-blue-card rounded-2xl p-5 border border-blue-border flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="w-10 h-10 rounded-xl bg-green-cta text-ink-light inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">public</span>
+              </span>
+              <h3 class="font-headline text-title-md text-ink-light">Estudos Dirigidos</h3>
+              <p class="font-body text-body-sm text-ink-muted">Apoio direto em provas e trabalhos de História, Geografia, Turismo e Hotelaria.</p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20Estudo%20Dirigido" class="font-body text-label-sm text-green-soft inline-flex items-center gap-1">
+              <span>Agendar aula</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARDS 3D ESTILO FACULDADE: SIMULAÇÃO DE ENEM INCLUSA -->
+    <section id="simulacao-3d" class="py-12 md:py-16 bg-blue-ground border-t border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-8">
+        <div class="text-center max-w-2xl mx-auto flex flex-col gap-2">
+          <span class="badge-3d inline-flex self-center items-center gap-1.5 px-4 py-1.5 rounded-full bg-orange-accent text-ink-light font-body text-label-sm">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">view_in_ar</span>
+            <span>EXPERIÊNCIA 3D ESTILO FACULDADE · SIMULAÇÃO DE ENEM</span>
+          </span>
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">
+            Temos Simulação de ENEM em Planos Selecionados
+          </h2>
+          <p class="font-body text-body-md text-ink-muted">
+            Treine com sensação real de prova universitária: cartões em 3D com cronômetro, gabarito comentado e diagnóstico do Prof. Nilton.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 perspective-1000">
+          <article class="card-3d-light bg-card-white text-card-ink rounded-2xl p-6 border-2 border-orange-bright flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="w-12 h-12 rounded-2xl bg-blue-ground text-orange-soft inline-flex items-center justify-center shadow-md">
+                  <span class="material-symbols-outlined text-headline-lg-mobile" aria-hidden="true">timer</span>
+                </span>
+                <span class="px-3 py-1 rounded-full bg-orange-soft text-on-orange-soft font-body text-label-sm">Simulado Real</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-card-ink">Simulação Cronometrada INEP</h3>
+              <p class="font-body text-body-sm text-card-muted">
+                Cadernos digitais de Humanas e Redação com tempo real de prova para você controlar a ansiedade e ganhar ritmo.
+              </p>
+            </div>
+            <a href="#simulado" class="inline-flex items-center gap-1.5 font-body text-label-md text-orange-accent">
+              <span>Fazer simulado grátis</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d-light bg-card-white text-card-ink rounded-2xl p-6 border-2 border-green-cta flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="w-12 h-12 rounded-2xl bg-green-cta text-ink-light inline-flex items-center justify-center shadow-md">
+                  <span class="material-symbols-outlined text-headline-lg-mobile" aria-hidden="true">psychology</span>
+                </span>
+                <span class="px-3 py-1 rounded-full bg-green-soft text-on-green-soft font-body text-label-sm">Correção Humana</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-card-ink">Raio-X das 5 Competências</h3>
+              <p class="font-body text-body-sm text-card-muted">
+                Após a simulação, você recebe nota detalhada por competência e áudio explicando exatamente o que ajustar para passar de 900.
+              </p>
+            </div>
+            <a href="#redacao" class="inline-flex items-center gap-1.5 font-body text-label-md text-green-cta">
+              <span>Treinar redação</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="card-3d-light bg-card-white text-card-ink rounded-2xl p-6 border-2 border-blue-card flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="w-12 h-12 rounded-2xl bg-orange-accent text-ink-light inline-flex items-center justify-center shadow-md">
+                  <span class="material-symbols-outlined text-headline-lg-mobile" aria-hidden="true">school</span>
+                </span>
+                <span class="px-3 py-1 rounded-full bg-orange-soft text-on-orange-soft font-body text-label-sm">Padrão Faculdade</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-card-ink">Selo &amp; Ranking Universitário</h3>
+              <p class="font-body text-body-sm text-card-muted">
+                Acompanhe sua evolução semanal como em um portal acadêmico de faculdade, com metas claras até o dia da prova.
+              </p>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20saber%20sobre%20a%20Simulação%20de%20ENEM" class="inline-flex items-center gap-1.5 font-body text-label-md text-green-cta">
+              <span>Testar no WhatsApp</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEPOIMENTOS: textos de exemplo. Troque pelos depoimentos reais dos alunos e retire o selo "Exemplo ilustrativo". -->
+    <section id="avaliacoes" class="py-12 md:py-16 bg-blue-surface border-y border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-6">
+        <div class="bg-card-white text-card-ink rounded-2xl p-6 border border-card-border shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div><h2 class="font-headline text-title-lg">O que o aluno leva da mentoria</h2><p class="text-body-sm text-card-muted mt-1">Textos de exemplo. Os depoimentos de alunos entram aqui.</p></div>
+          <div class="flex items-center gap-2 flex-wrap"><button id="google-prev" type="button" aria-label="Anterior" class="w-11 h-11 rounded-full bg-slate-100 border border-card-border inline-flex items-center justify-center hover:bg-orange-soft"><span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span></button><button id="google-next" type="button" aria-label="Próximo" class="w-11 h-11 rounded-full bg-slate-100 border border-card-border inline-flex items-center justify-center hover:bg-orange-soft"><span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span></button><a href="https://wa.me/5553999428130?text=Olá!%20Quero%20começar%20a%20mentoria." class="btn-g">Quero meu resultado</a></div>
+        </div>
+        <div id="google-track" class="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2"><article class="snap-start shrink-0 w-[85%] sm:w-[330px] bg-card-white text-card-ink rounded-2xl p-5 border border-card-border flex flex-col gap-4 justify-between">
+  <div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-orange-accent text-ink-light inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span></span><h3 class="font-body text-label-md">Aluno de redação</h3></div>
+  <p class="font-body text-body-sm">“A devolutiva em áudio mostrou exatamente onde eu perdia ponto na Competência 3. Na redação seguinte eu já sabia o que corrigir.”</p>
+  <span class="font-body text-label-sm text-on-orange-soft bg-orange-soft rounded-full px-3 py-1 self-start">Exemplo ilustrativo</span></article><article class="snap-start shrink-0 w-[85%] sm:w-[330px] bg-card-white text-card-ink rounded-2xl p-5 border border-card-border flex flex-col gap-4 justify-between">
+  <div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-green-cta text-ink-light inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-md" aria-hidden="true">public</span></span><h3 class="font-body text-label-md">Aluna de Humanas</h3></div>
+  <p class="font-body text-body-sm">“Eu ficava em dúvida entre duas alternativas. Aprendi a ler o comando primeiro e passei a terminar a prova no tempo.”</p>
+  <span class="font-body text-label-sm text-on-orange-soft bg-orange-soft rounded-full px-3 py-1 self-start">Exemplo ilustrativo</span></article><article class="snap-start shrink-0 w-[85%] sm:w-[330px] bg-card-white text-card-ink rounded-2xl p-5 border border-card-border flex flex-col gap-4 justify-between">
+  <div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-orange-accent text-ink-light inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span></span><h3 class="font-body text-label-md">Orientanda de TCC</h3></div>
+  <p class="font-body text-body-sm">“Cheguei só com o tema. Saí com problema de pesquisa, cronograma e segurança para defender o que escrevi.”</p>
+  <span class="font-body text-label-sm text-on-orange-soft bg-orange-soft rounded-full px-3 py-1 self-start">Exemplo ilustrativo</span></article><article class="snap-start shrink-0 w-[85%] sm:w-[330px] bg-card-white text-card-ink rounded-2xl p-5 border border-card-border flex flex-col gap-4 justify-between">
+  <div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-green-cta text-ink-light inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-md" aria-hidden="true">hotel</span></span><h3 class="font-body text-label-md">Aluno de Hotelaria</h3></div>
+  <p class="font-body text-body-sm">“O relatório de estágio finalmente ficou organizado, e entendi o porquê de cada ajuste da ABNT.”</p>
+  <span class="font-body text-label-sm text-on-orange-soft bg-orange-soft rounded-full px-3 py-1 self-start">Exemplo ilustrativo</span></article></div>
+      </div>
+    </section>
+
+    <section id="planos-enem" class="py-12 md:py-16 bg-blue-ground">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-8">
+        <div class="text-center max-w-3xl mx-auto flex flex-col gap-2">
+          <span class="badge-3d inline-flex self-center items-center gap-1.5 px-4 py-1 rounded-full bg-orange-accent text-ink-light font-body text-label-sm">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">local_fire_department</span>
+            <span>PLANOS SELECIONADOS COM 40% OFF</span>
+          </span>
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">8 Planos de Estudo + Acompanhamento Completo</h2>
+          <p class="font-body text-body-md text-ink-muted">De R$ 15,99 até R$ 320,00 para você começar hoje mesmo, ou acompanhamento VIP sob consulta com o Prof. Nilton.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch perspective-1000">
+          <!-- PLANO 1: R$ 15,99 -->
+          <article class="card-3d bg-blue-card rounded-2xl p-6 border border-blue-border flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-green-cta text-ink-light font-body text-label-sm">Acesso imediato</span>
+                <span class="font-body text-label-sm text-orange-soft">Plano 01</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-ink-light">Guia Nota 900+ &amp; Checklist</h3>
+              <div class="py-2 border-y border-blue-border">
+                <span class="font-mono text-mono-lg text-orange-soft">R$ 15,99</span>
+                <span class="block font-body text-label-sm text-ink-muted">Pagamento único</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-ink-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Checklist das 5 competências do INEP</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Modelos de repertório sociocultural</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20o%20Plano%2001%20Guia%20Nota%20900%20de%20R%2415%2C99" class="inline-flex w-full items-center justify-center min-h-12 px-4 py-3 rounded-xl bg-orange-accent text-ink-light font-body text-label-md">
+              Quero por R$ 15,99
+            </a>
+          </article>
+
+          <!-- PLANO 2: R$ 29,90 -->
+          <article class="card-3d bg-blue-card rounded-2xl p-6 border border-blue-border flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-orange-accent text-ink-light font-body text-label-sm">Ideal para testar</span>
+                <span class="font-body text-label-sm text-orange-soft">Plano 02</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-ink-light">Correção Avulsa Express</h3>
+              <div class="py-2 border-y border-blue-border">
+                <span class="font-mono text-mono-lg text-orange-soft">R$ 29,90</span>
+                <span class="block font-body text-label-sm text-ink-muted">Por redação enviada</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-ink-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Correção linha a linha em até 48h</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Áudio explicativo do professor</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20a%20Correção%20Avulsa%20de%20R%2429%2C90" class="inline-flex w-full items-center justify-center min-h-12 px-4 py-3 rounded-xl bg-orange-accent text-ink-light font-body text-label-md">
+              Enviar redação agora
+            </a>
+          </article>
+
+          <!-- PLANO 3: R$ 47,50 -->
+          <article class="card-3d bg-blue-card rounded-2xl p-6 border border-blue-border flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-green-cta text-ink-light font-body text-label-sm">Faculdade &amp; Escola</span>
+                <span class="font-body text-label-sm text-orange-soft">Plano 03</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-ink-light">Resenha &amp; Fichamento</h3>
+              <div class="py-2 border-y border-blue-border">
+                <span class="font-mono text-mono-lg text-orange-soft">R$ 47,50</span>
+                <span class="block font-body text-label-sm text-ink-muted">Orientação pontual</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-ink-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Estruturação de resenha crítica</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Ajuste de citações na norma ABNT</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20o%20Plano%20Resenha%20de%20R%2447%2C50" class="inline-flex w-full items-center justify-center min-h-12 px-4 py-3 rounded-xl bg-orange-accent text-ink-light font-body text-label-md">
+              Solicitar por R$ 47,50
+            </a>
+          </article>
+
+          <!-- PLANO 4: R$ 79,00 -->
+          <article class="card-3d bg-blue-card rounded-2xl p-6 border-2 border-green-bright flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-green-cta text-ink-light font-body text-label-sm">Simulação ENEM Inclusa</span>
+                <span class="font-body text-label-sm text-orange-soft">Plano 04</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-ink-light">Combo Simulado ENEM</h3>
+              <div class="py-2 border-y border-blue-border">
+                <span class="font-mono text-mono-lg text-orange-soft">R$ 79,00</span>
+                <span class="block font-body text-label-sm text-ink-muted">Pacote mensal de simulados</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-ink-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>2 Simulações completas de Humanas + Redação</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Gabarito comentado em vídeo</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20o%20Combo%20Simulado%20ENEM%20de%20R%2479%2C00" class="inline-flex w-full items-center justify-center min-h-12 px-4 py-3 rounded-xl bg-green-cta text-ink-light font-body text-label-md">
+              Começar Simulados
+            </a>
+          </article>
+
+          <!-- PLANO 5: R$ 119,90 (40% OFF) -->
+          <article class="card-3d-light bg-card-white text-card-ink rounded-2xl p-6 border-2 border-orange-bright flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-orange-accent text-ink-light font-body text-label-sm">40% OFF</span>
+                <span class="font-body text-label-sm text-card-muted">Plano 05</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-card-ink">Mentoria Redação 4x</h3>
+              <div class="py-2 border-y border-card-border">
+                <span class="font-body text-body-sm text-card-muted line-through">De R$ 199,90</span>
+                <span class="block font-mono text-mono-lg text-orange-accent">R$ 119,90/mês</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-card-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-cta" aria-hidden="true">check_circle</span><span>4 correções detalhadas por mês</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-cta" aria-hidden="true">check_circle</span><span>Devolutiva em áudio + banco de temas</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20a%20Mentoria%20Redação%204x%20com%2040%25%20OFF%20por%20R%24119%2C90" class="inline-flex w-full items-center justify-center gap-2 min-h-12 px-4 py-3 rounded-xl bg-green-cta text-ink-light font-body text-label-md">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              <span>Aproveitar 40% OFF</span>
+            </a>
+          </article>
+
+          <!-- PLANO 6: R$ 169,00 -->
+          <article class="card-3d bg-blue-card rounded-2xl p-6 border border-blue-border flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-green-cta text-ink-light font-body text-label-sm">Simulação ENEM Inclusa</span>
+                <span class="font-body text-label-sm text-orange-soft">Plano 06</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-ink-light">Trilha Humanas + ENEM</h3>
+              <div class="py-2 border-y border-blue-border">
+                <span class="font-mono text-mono-lg text-orange-soft">R$ 169,00/mês</span>
+                <span class="block font-body text-label-sm text-ink-muted">História, Geografia &amp; Atualidades</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-ink-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>4 aulas ao vivo de Ciências Humanas</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Simulação de ENEM mensal + revisão</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20a%20Trilha%20Humanas%20de%20R%24169%2C00" class="inline-flex w-full items-center justify-center min-h-12 px-4 py-3 rounded-xl bg-orange-accent text-ink-light font-body text-label-md">
+              Entrar na Trilha
+            </a>
+          </article>
+
+          <!-- PLANO 7: R$ 239,00 (40% OFF + MAIS ESCOLHIDO) -->
+          <article class="card-3d-light bg-card-white text-card-ink rounded-2xl p-6 border-4 border-orange-bright shadow-2xl flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-orange-accent text-ink-light font-body text-label-sm">40% OFF</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-green-soft text-on-green-soft font-body text-label-sm">Recomendado</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-card-ink">Mentoria Completa ENEM</h3>
+              <div class="py-2 border-y border-card-border">
+                <span class="font-body text-body-sm text-card-muted line-through">De R$ 398,00</span>
+                <span class="block font-mono text-mono-lg text-card-ink">R$ 239,00/mês</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-card-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-cta" aria-hidden="true">check_circle</span><span>Redação semanal + áudio explicativo</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-cta" aria-hidden="true">check_circle</span><span>4 encontros ao vivo/mês + Simulação ENEM</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-cta" aria-hidden="true">check_circle</span><span>Plantão de dúvidas no WhatsApp</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20a%20Mentoria%20Completa%20ENEM%20com%2040%25%20OFF%20por%20R%24239%2C00" class="inline-flex w-full items-center justify-center gap-2 min-h-14 px-5 py-3.5 rounded-xl bg-green-cta text-ink-light font-body text-label-lg shadow-md">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              <span>Garantir 40% OFF agora</span>
+            </a>
+          </article>
+
+          <!-- PLANO 8: R$ 320,00 -->
+          <article class="card-3d bg-blue-card rounded-2xl p-6 border border-blue-border flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-orange-accent text-ink-light font-body text-label-sm">Vagas limitadas</span>
+                <span class="font-body text-label-sm text-orange-soft">Plano 08</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-ink-light">Intensivo Faculdade &amp; TCC</h3>
+              <div class="py-2 border-y border-blue-border">
+                <span class="font-mono text-mono-lg text-orange-soft">R$ 320,00</span>
+                <span class="block font-body text-label-sm text-ink-muted">Pacote completo de entrega</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-ink-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Revisão de TCC/Artigo + Formatação ABNT</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Treino de banca + apoio em Hotelaria/Humanas</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Quero%20o%20Intensivo%20Faculdade%20e%20TCC%20de%20R%24320%2C00" class="inline-flex w-full items-center justify-center min-h-12 px-4 py-3 rounded-xl bg-orange-accent text-ink-light font-body text-label-md">
+              Destravar meu TCC
+            </a>
+          </article>
+
+          <!-- PLANO 9: ACOMPANHAMENTO COMPLETO SOB CONSULTA -->
+          <article class="card-3d bg-gradient-to-br from-blue-surface to-blue-card rounded-2xl p-6 border-2 border-orange-bright shadow-2xl flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-orange-accent text-ink-light font-body text-label-sm">ATENDIMENTO VIP 1-A-1</span>
+                <span class="material-symbols-outlined text-title-md text-orange-soft" aria-hidden="true">workspace_premium</span>
+              </div>
+              <h3 class="font-headline text-title-lg text-ink-light">Acompanhamento Completo</h3>
+              <div class="py-2 border-y border-blue-border">
+                <span class="font-mono text-mono-lg text-green-soft">Sob consulta</span>
+                <span class="block font-body text-label-sm text-ink-muted">Projeto 100% personalizado com o professor</span>
+              </div>
+              <ul class="flex flex-col gap-2 text-body-sm text-ink-muted">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>ENEM, TCC, Mestrado ou Faculdade integral</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Agenda dedicada + Simulados ilimitados</span></li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-title-md text-green-bright" aria-hidden="true">check_circle</span><span>Suporte prioritário no WhatsApp</span></li>
+              </ul>
+            </div>
+            <a href="https://wa.me/5553999428130?text=Olá!%20Quero%20consultar%20o%20valor%20do%20Acompanhamento%20Completo%20VIP." class="inline-flex w-full items-center justify-center gap-2 min-h-14 px-5 py-3.5 rounded-xl bg-green-cta text-ink-light font-body text-label-lg shadow-md">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              <span>Consultar valor no WhatsApp</span>
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+        <!-- COMO FUNCIONA -->
+    <section id="como-funciona" class="py-12 md:py-16 bg-blue-ground border-t border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-8">
+        <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">Como funciona a mentoria</h2>
+        <ol id="passos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></ol>
+      </div>
+    </section>
+
+    <!-- PROFESSOR -->
+    <section class="py-12 bg-blue-surface border-t border-blue-border">
+      <div class="max-w-5xl mx-auto px-5 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        <div class="md:col-span-4">
+          <img src="images/image_6.jpg" alt="Prof. Me. Nilton Varnier" class="w-full max-w-[260px] mx-auto aspect-[3/4] object-cover rounded-2xl border-2 border-orange-bright shadow-xl"><p class="text-center text-label-sm text-ink-muted mt-2">Foto ilustrativa</p>
+        </div>
+        <div class="md:col-span-8 flex flex-col gap-4">
+          <span class="inline-flex self-start px-3 py-1 rounded-full bg-green-soft text-on-green-soft font-body text-label-sm">Mestre · Mentor Acadêmico</span>
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">Prof. Me. Nilton Varnier</h2>
+          <p class="font-body text-body-lg text-ink-muted">
+            Aqui você não fala com robô. Acompanhamento humano para destravar sua escrita no ENEM, dominar História, Geografia e Hotelaria, e chegar seguro no dia da prova.
+          </p>
+          <a href="https://wa.me/5553999428130?text=Olá%20Professor!%20Quero%20conversar%20sobre%20a%20mentoria." class="inline-flex self-start items-center gap-2 min-h-12 px-6 py-3 rounded-xl bg-green-cta text-ink-light font-body text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+            <span>Falar com o Professor</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- DÚVIDAS -->
+    <section id="duvidas" class="py-12 md:py-16 bg-blue-surface border-t border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div class="lg:col-span-4 flex flex-col gap-3">
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">Dúvidas frequentes</h2>
+          <p class="font-body text-body-md text-ink-muted">Não achou a sua? Pergunte direto ao professor.</p>
+          <a href="https://wa.me/5553999428130?text=Olá!%20Tenho%20uma%20dúvida%20sobre%20a%20mentoria." class="btn-g self-start">Tirar dúvida no WhatsApp</a>
+        </div>
+        <div id="faq" class="lg:col-span-8 flex flex-col gap-3"></div>
+      </div>
+    </section>
+
+    <!-- CONTATO -->
+    <section id="contato" class="py-12 md:py-16 bg-blue-ground border-t border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-light">Peça seu diagnóstico gratuito</h2>
+          <p class="font-body text-body-lg text-ink-muted">Conte onde você está travando. O formulário monta a mensagem e abre o WhatsApp do Prof. Nilton; é só tocar em enviar.</p>
+          <p class="font-mono text-mono-lg text-orange-soft">(53) 99942-8130</p>
+          <p class="font-body text-body-md text-ink-muted">Seg a Sáb, das 08h às 20h</p>
+        </div>
+        <form id="form-contato" class="lg:col-span-7 bg-card-white text-card-ink rounded-2xl p-6 border-2 border-orange-bright grid grid-cols-1 sm:grid-cols-2 gap-4" novalidate>
+          <label class="fld">Seu nome<input id="c-nome" name="nome" autocomplete="name" placeholder="Como quer ser chamado"></label>
+          <label class="fld">Você está em
+            <select id="c-nivel"><option>Ensino Médio</option><option>Cursinho / estudo por conta</option><option>Faculdade</option><option>Pós-graduação</option></select></label>
+          <label class="fld sm:col-span-2">Preciso de ajuda com
+            <select id="c-objetivo"><option>Redação do ENEM</option><option>História e Geografia</option><option>Simulados do ENEM</option><option>TCC ou monografia</option><option>Artigo, resenha ou relatório</option><option>Hotelaria e Turismo</option></select></label>
+          <label class="fld sm:col-span-2">Sua maior dificuldade (opcional)<textarea id="c-msg" rows="3" placeholder="Ex.: travo na conclusão e perco tempo"></textarea></label>
+          <p id="c-erro" role="alert" hidden class="sm:col-span-2 text-body-sm font-bold text-orange-accent">Escreva seu nome para o professor saber quem é.</p>
+          <a id="c-enviar" href="https://wa.me/5553999428130" class="btn-g sm:col-span-2 w-full">Enviar pelo WhatsApp</a>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== PÁGINA: SIMULADO ===== -->
+  <main id="simulado" class="view flex-1" hidden>
+    <section class="py-10 md:py-14 bg-gradient-to-b from-blue-surface to-blue-ground">
+      <div class="max-w-4xl mx-auto px-5 flex flex-col gap-6">
+        <a href="#inicio" class="back">← Voltar ao início</a>
+        <h1 class="font-headline text-display-lg-mobile md:text-display-lg">Simulado de Humanas</h1>
+        <div id="sim-app"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== PÁGINA: REDAÇÃO ===== -->
+  <main id="redacao" class="view flex-1" hidden>
+    <section class="py-10 md:py-14 bg-gradient-to-b from-blue-surface to-blue-ground">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-6">
+        <a href="#inicio" class="back">← Voltar ao início</a>
+        <div class="max-w-3xl flex flex-col gap-3">
+          <h1 class="font-headline text-display-lg-mobile md:text-display-lg">Treino de redação</h1>
+          <p class="text-body-lg text-ink-muted">Escolha um tema, escreva no tempo e confira as 5 competências antes de mandar para correção. O texto fica salvo neste aparelho.</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-8 bg-card-white text-card-ink rounded-2xl p-5 md:p-6 border-2 border-orange-bright flex flex-col gap-4">
+            <label class="fld">Tema<select id="r-tema"></select></label>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <p id="r-cont" class="text-body-sm text-card-muted" aria-live="off"></p>
+              <div class="flex items-center gap-2"><span id="r-tempo" class="font-mono text-title-lg">60:00</span>
+              <button id="r-play" type="button" class="btn-o">Iniciar tempo</button>
+              <button id="r-zera" type="button" class="btn-l">Zerar</button></div>
+            </div>
+            <label class="fld">Sua redação<textarea id="r-texto" rows="18" placeholder="Introdução: apresente o tema e a sua tese."></textarea></label>
+            <div class="flex flex-wrap gap-3">
+              <button id="r-copia" type="button" class="btn-o">Copiar redação</button>
+              <a id="r-envia" href="https://wa.me/5553999428130" class="btn-g">Pedir correção no WhatsApp</a>
+            </div>
+            <p id="r-aviso" role="status" class="text-body-sm text-card-muted">Copie o texto e cole na conversa com o professor. A correção avulsa custa R$ 29,90.</p>
+          </div>
+          <aside class="lg:col-span-4 bg-blue-card border border-blue-border rounded-2xl p-5 flex flex-col gap-4">
+            <h2 class="font-headline text-title-lg">Confira antes de enviar</h2>
+            <div id="r-check" class="flex flex-col gap-3"></div>
+            <p id="r-check-n" class="text-body-sm text-orange-soft font-bold" aria-live="polite"></p>
+            <p class="text-body-sm text-ink-muted">Esta lista é uma autoavaliação. A nota quem dá é o professor.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== PÁGINA: TCC ===== -->
+  <main id="tcc" class="view flex-1" hidden>
+    <section class="py-10 md:py-14 bg-gradient-to-b from-blue-surface to-blue-ground">
+      <div class="max-w-6xl mx-auto px-5 flex flex-col gap-8">
+        <a href="#inicio" class="back">← Voltar ao início</a>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 flex flex-col gap-4">
+            <h1 class="font-headline text-display-lg-mobile md:text-display-lg">Mentoria de TCC, do tema à banca</h1>
+            <p class="text-body-lg text-ink-muted">Você escreve, o professor orienta. Cada etapa tem uma entrega clara, para o trabalho andar sem virar noite na última semana.</p>
+            <div class="flex flex-wrap gap-3"><a class="btn-g" href="https://wa.me/5553999428130?text=Olá!%20Quero%20orientação%20no%20meu%20TCC.">Falar sobre meu TCC</a><a class="btn-o" href="#planos-enem">Ver planos</a></div>
+          </div>
+          <img src="images/image_4.jpg" alt="Estudante fazendo anotações ao lado do notebook" class="lg:col-span-5 w-full aspect-video object-cover rounded-2xl border-2 border-orange-bright">
+        </div>
+        <ol id="tcc-etapas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></ol>
+      </div>
+    </section>
+    <section class="py-12 md:py-16 bg-blue-surface border-t border-blue-border">
+      <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg">Gerador de referência ABNT</h2>
+          <p class="text-body-md text-ink-muted">Monta livro, artigo ou site no modelo da NBR 6023 para um autor. Confira sempre com o manual da sua faculdade.</p>
+        </div>
+        <form id="abnt" class="lg:col-span-7 bg-card-white text-card-ink rounded-2xl p-6 border border-card-border flex flex-col gap-4">
+          <label class="fld">Tipo<select id="a-tipo"><option value="livro">Livro</option><option value="artigo">Artigo de revista</option><option value="site">Página de site</option></select></label>
+          <div id="a-campos" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          <p id="a-saida" class="p-4 rounded-xl bg-orange-soft text-on-orange-soft text-body-md break-words" aria-live="polite"></p>
+          <button id="a-copia" type="button" class="btn-o self-start">Copiar referência</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== PÁGINA: PRIVACIDADE ===== -->
+  <main id="privacidade" class="view flex-1" hidden>
+    <section class="py-10 md:py-14"><div class="max-w-3xl mx-auto px-5 flex flex-col gap-4 text-body-lg text-ink-muted">
+      <a href="#inicio" class="back">← Voltar ao início</a>
+      <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-ink-light">Privacidade e ética</h1>
+      <p>Este site não tem cadastro e não envia seus dados para nenhum servidor nosso. O que você escreve no formulário só sai daqui quando você toca em enviar no WhatsApp.</p>
+      <p>Redações, simulados e rascunhos ficam guardados apenas no navegador deste aparelho. Para apagar tudo agora, use o botão abaixo.</p>
+      <button id="apagar" type="button" class="btn-o self-start">Apagar meus dados deste aparelho</button>
+      <p id="apagar-ok" role="status" class="text-green-soft"></p>
+      <p>A NotaMax orienta, estrutura e revisa. Não vendemos trabalho pronto: a autoria é sempre do aluno.</p>
+    </div></section>
+  </main>
+
+
+  <footer class="bg-blue-ground text-ink-muted pt-12 pb-8 border-t border-blue-border">
+    <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-blue-border">
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-orange-accent text-ink-light shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+          </span>
+          <span class="font-headline text-title-md text-ink-light">NotaMax</span>
+        </div>
+        <p class="font-body text-body-sm text-ink-muted">
+          Mentoria humana liderada pelo Prof. Me. Nilton Varnier. ENEM, TCC, História, Geografia, Hotelaria e trabalhos acadêmicos.
+        </p>
+        <div class="flex items-center gap-2 pt-1">
+          <a data-dado="instagram" href="#inicio" aria-label="Instagram" class="w-9 h-9 rounded-lg bg-blue-card border border-blue-border text-ink-light inline-flex items-center justify-center hover:bg-orange-accent transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">photo_camera</span>
+          </a>
+          <a data-dado="youtube" href="#inicio" aria-label="YouTube" class="w-9 h-9 rounded-lg bg-blue-card border border-blue-border text-ink-light inline-flex items-center justify-center hover:bg-orange-accent transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+          </a>
+          <a data-dado="linkedin" href="#inicio" aria-label="LinkedIn" class="w-9 h-9 rounded-lg bg-blue-card border border-blue-border text-ink-light inline-flex items-center justify-center hover:bg-orange-accent transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">work</span>
+          </a>
+          <a href="https://wa.me/5553999428130" aria-label="WhatsApp" class="w-9 h-9 rounded-lg bg-green-cta text-ink-light inline-flex items-center justify-center hover:opacity-95 transition-opacity">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="font-headline text-title-md text-ink-light">Links Rápidos</h3>
+        <ul class="flex flex-col gap-2 font-body text-body-sm">
+          <li><a href="#inicio" class="hover:text-orange-soft transition-colors">Página Principal</a></li>
+          <li><a href="#aulas-slider" class="hover:text-orange-soft transition-colors">Aulas e Matérias</a></li>
+          <li><a href="#trabalhos" class="hover:text-orange-soft transition-colors">Tipos de Trabalhos</a></li>
+          <li><a href="#simulacao-3d" class="hover:text-orange-soft transition-colors">Simulação ENEM 3D</a></li>
+          <li><a href="#planos-enem" class="hover:text-orange-soft transition-colors">8 Planos de Estudo</a></li>
+          <li><a href="#simulado" class="hover:text-orange-soft transition-colors">Simulado grátis</a></li>
+          <li><a href="#redacao" class="hover:text-orange-soft transition-colors">Treino de redação</a></li>
+          <li><a href="#duvidas" class="hover:text-orange-soft transition-colors">Dúvidas</a></li>
+          <li><a href="#privacidade" class="hover:text-orange-soft transition-colors">Privacidade</a></li>
+          <li><a href="#tcc" class="hover:text-orange-soft transition-colors">Mentoria de TCC</a></li>
+        </ul>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="font-headline text-title-md text-ink-light">Atendimento &amp; Contato</h3>
+        <ul class="flex flex-col gap-2 font-body text-body-sm">
+          <li class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-title-md text-green-bright shrink-0" aria-hidden="true">chat</span>
+            <span>WhatsApp: (53) 99942-8130</span>
+          </li>
+          <li data-dado="email" class="flex items-start gap-2 min-w-0">
+            <span class="material-symbols-outlined text-title-md text-orange-soft shrink-0" aria-hidden="true">mail</span>
+            <span class="min-w-0 break-all"><span data-valor></span></span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-title-md text-orange-soft shrink-0" aria-hidden="true">schedule</span>
+            <span>Seg a Sáb · 08h às 20h (Online para todo o Brasil)</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="font-headline text-title-md text-ink-light">Fale com a NotaMax</h3>
+        <ul class="flex flex-col gap-2 font-body text-body-sm">
+          <li data-dado="cnpj" class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-title-md text-orange-soft shrink-0" aria-hidden="true">badge</span>
+            <span>CNPJ: <span data-valor></span></span>
+          </li>
+          <li data-dado="endereco" class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-title-md text-orange-soft shrink-0" aria-hidden="true">location_on</span>
+            <span>Endereço: <span data-valor></span></span>
+          </li>
+          <li class="pt-1">
+            <a href="https://wa.me/5553999428130?text=Olá!%20Quero%20falar%20com%20a%20NotaMax." class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-green-cta text-ink-light font-body text-label-sm">
+              <span>Chamar agora</span>
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-5 pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-label-sm text-ink-muted">
+      <span>© 2026 NotaMax · Prof. Me. Nilton Varnier. Todos os direitos reservados.</span>
+      <span>Orientação acadêmica ética · Não vendemos TCC pronto.</span>
+    </div>
+  </footer>
+
+  <a href="https://wa.me/5553999428130?text=Olá!%20Quero%20saber%20sobre%20a%20Mentoria%20ENEM." aria-label="Falar no WhatsApp" class="zap fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 min-h-14 px-5 py-3 rounded-full bg-green-cta text-ink-light shadow-2xl border-2 border-green-soft">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat</span>
+    <span class="font-body text-label-lg">WhatsApp</span>
+  </a>
+
+  <script src="site.js"></script>
+
+
+</body></html>
