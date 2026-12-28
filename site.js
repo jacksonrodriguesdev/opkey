@@ -308,3 +308,5 @@ $('apagar').onclick = () => {
 };
 rota();
 }
+// renova a cópia guardada do estilo em quem visitou uma versão antiga
+if (location.protocol === 'https:') fetch('site.css', { cache: 'reload' }).catch(() => {});

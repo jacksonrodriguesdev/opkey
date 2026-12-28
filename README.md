@@ -9,7 +9,7 @@ No ar em https://opkey.com.br. Cada envio para a branch `main` atualiza o site a
 - `index.html`: página inicial, simulado, redação e gerador ABNT
 - `guias/`, `servicos/`, `planos/`, `tcc-nas-faculdades/`, `rs/`: páginas de conteúdo para busca
 - `site.js` e `site.css`: funções e estilos
-- `sitemap.xml`, `robots.txt` e `.htaccess`: busca, endereço único com HTTPS e página de erro
+- `sitemap.xml`, `robots.txt` e `.htaccess`: busca, página de erro e cache
 
 ## Mudar dados de contato
 
