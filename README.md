@@ -2,6 +2,8 @@
 
 Site da NotaMax: mentoria de ENEM, redação e trabalhos acadêmicos com o Prof. Me. Nilton Varnier.
 
+No ar em https://opkey.com.br. Cada envio para a branch `main` atualiza o site automaticamente pela Hostinger.
+
 Site estático, sem instalação: abra o `index.html` no navegador.
 
 ## Arquivos
