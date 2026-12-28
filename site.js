@@ -38,7 +38,7 @@ function rota() {
   const alvo = !v && h && h !== 'inicio' && $(h);
   if (alvo) requestAnimationFrame(() => alvo.scrollIntoView({ behavior: 'instant' }));
   else scrollTo({ top: 0, behavior: 'instant' });
-  marcar(v ? ({ simulado: 'simulacao-3d', redacao: 'simulacao-3d', tcc: 'trabalhos' }[h] || '') : (h || 'inicio'));
+  marcar(v ? h : (h || 'inicio'));
 }
 const nav = [...document.querySelectorAll('#nav a')];
 function marcar(id) {
@@ -49,11 +49,68 @@ const espiao = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersec
 nav.forEach(a => { const s = $(a.hash.slice(1)); if (s) espiao.observe(s) });
 
 /* ---------- Carrosséis ---------- */
-for (const n of ['aulas', 'google']) {
+for (const n of ['google']) {
   const t = $(n + '-track');
   $(n + '-prev').onclick = () => t.scrollBy({ left: -310, behavior: 'smooth' });
   $(n + '-next').onclick = () => t.scrollBy({ left: 310, behavior: 'smooth' });
 }
+
+/* ---------- Matérias e planos ---------- */
+const ic = (n, c = '') => `<i class="material-symbols-outlined ${c}" aria-hidden="true">${n}</i>`;
+$('cats').innerHTML = [
+  ['edit_note', 'c-rox', 'Redação', 'Correção em áudio', 'aulas de Redação para o ENEM'], ['history_edu', 'c-ver', 'História', 'Brasil e Geral', 'aulas de História'],
+  ['public', 'c-ros', 'Geografia', 'E geopolítica', 'aulas de Geografia'], ['hotel', 'c-lar', 'Hotelaria', 'E turismo', 'aulas de Hotelaria e Turismo'],
+  ['quiz', 'c-azu', 'Simulados', 'Com gabarito', '#simulado'], ['school', 'c-amb', 'TCC', 'Do tema à banca', '#tcc']]
+  .map(([i, c, t, d, l]) => `<a ${l[0] === '#' ? `href="${l}"` : `target="_blank" rel="noopener" href="${esc(wa('Olá! Quero saber sobre ' + l + '.'))}"`}>${ic(i, c)}<b>${t}</b>${d}</a>`).join('');
+const PLANOS = [ // nome, preço, preço anterior, detalhe, itens, botão, ícone, foto, cor da capa, selo
+  ['Mentoria Completa ENEM', 'R$ 239,00/mês', 'R$ 398,00', '', ['Redação semanal com áudio', '4 encontros ao vivo por mês', 'Simulação ENEM', 'Dúvidas no WhatsApp'], 'Garantir 40% OFF', 'workspace_premium', 1, '20,16,74', '40% OFF'],
+  ['Mentoria Redação 4x', 'R$ 119,90/mês', 'R$ 199,90', '', ['4 correções por mês', 'Devolutiva em áudio', 'Banco de temas'], 'Garantir 40% OFF', 'edit_note', 5, '6,78,59', '40% OFF'],
+  ['Trilha Humanas + ENEM', 'R$ 169,00/mês', '', 'História, Geografia e Atualidades', ['4 aulas ao vivo', 'Simulação mensal com revisão'], 'Entrar na trilha', 'public', 3, '109,40,217', 'Com simulação'],
+  ['Combo Simulado ENEM', 'R$ 79,00', '', 'Pacote mensal', ['2 simulações de Humanas e Redação', 'Gabarito comentado em vídeo'], 'Começar simulados', 'timer', 2, '180,83,9', 'Com simulação'],
+  ['Correção Avulsa Express', 'R$ 29,90', '', 'Por redação enviada', ['Correção linha a linha em até 48h', 'Áudio explicativo'], 'Enviar redação', 'rate_review', 1, '12,53,110', 'Para testar'],
+  ['Guia Nota 900+ e Checklist', 'R$ 15,99', '', 'Pagamento único', ['Checklist das 5 competências', 'Modelos de repertório'], 'Quero o guia', 'menu_book', 2, '20,16,74', 'Acesso imediato'],
+  ['Resenha e Fichamento', 'R$ 47,50', '', 'Orientação pontual', ['Estrutura de resenha crítica', 'Citações na norma ABNT'], 'Solicitar', 'article', 4, '6,78,59', 'Faculdade e escola'],
+  ['Intensivo Faculdade e TCC', 'R$ 320,00', '', 'Pacote completo', ['Revisão de TCC ou artigo e ABNT', 'Treino de banca', 'Apoio em Hotelaria e Humanas'], 'Destravar meu TCC', 'school', 4, '109,40,217', 'Vagas limitadas'],
+  ['Acompanhamento Completo', 'Sob consulta', '', 'Atendimento VIP, um a um', ['ENEM, TCC, mestrado ou faculdade', 'Agenda dedicada', 'Simulados ilimitados', 'Suporte prioritário'], 'Consultar valor', 'diamond', 3, '180,83,9', 'VIP']];
+const cartaoPlano = p => `<article class="plano"><div class="capa" style="background-image:linear-gradient(100deg,rgba(${p[8]},.94),rgba(${p[8]},.38)),url(images/image_${p[7]}.jpg)"><i class="material-symbols-outlined" style="color:rgb(${p[8]})" aria-hidden="true">${p[6]}</i><span>${p[9]}</span></div>
+  <div><h3>${p[0]}</h3><ul class="flex flex-col gap-1.5">${p[4].map(x => `<li><span class="material-symbols-outlined" aria-hidden="true">check</span>${x}</li>`).join('')}</ul>
+  <p class="preco">${p[3] ? `<small>${p[3]}</small>` : ''}${p[2] ? `<small>De <del>${p[2].replace('R$ ', 'R$\u00a0')}</del></small>` : ''}<b>${p[1].replace('R$ ', 'R$\u00a0')}</b></p>
+  <a class="btn" target="_blank" rel="noopener" href="${esc(wa(`Olá, Opkey! Quero o plano ${p[0]} (${p[1]}).`))}">${p[5]}</a></div></article>`;
+$('planos-top').innerHTML = PLANOS.slice(0, 5).map(cartaoPlano).join('');
+$('planos-mais').innerHTML = PLANOS.slice(5).map(cartaoPlano).join('');
+const verPlanos = abre => { $('planos-mais').hidden = !abre; $('ver-planos').setAttribute('aria-expanded', String(abre)); $('ver-planos').firstElementChild.textContent = abre ? 'Mostrar menos' : 'Ver todos os planos' };
+$('ver-planos').onclick = () => verPlanos($('planos-mais').hidden);
+
+$('salas').innerHTML = [ // cartões de chamada, conforme os planos
+  ['record_voice_over', 'c-rox', 'Diagnóstico inicial', 'Conversa gratuita para entender seu objetivo.', 'Gratuito', 'Agendar', 'o diagnóstico gratuito'],
+  ['groups', 'c-azu', 'Encontros de mentoria', '4 encontros ao vivo por mês na Mentoria Completa.', 'R$ 239,00/mês', 'Participar', 'os encontros da Mentoria Completa ENEM'],
+  ['public', 'c-ver', 'Humanas ao vivo', '4 aulas de História, Geografia e Atualidades.', 'R$ 169,00/mês', 'Participar', 'as aulas ao vivo da Trilha Humanas'],
+  ['co_present', 'c-lar', 'Treino de banca', 'Ensaio da defesa do TCC, no plano Intensivo.', 'R$ 320,00', 'Treinar', 'o treino de banca do TCC']]
+  .map(([i, c, t, d, p, b, m]) => `<article class="chamada"><div class="flex items-center justify-between">${ic(i, c)}<span class="meet">${ic('videocam')}Google Meet</span></div><h3>${t}</h3><p>${d}</p><div class="flex items-center justify-between gap-2 mt-auto"><b>${p.replace('R$ ', 'R$\u00a0')}</b><a class="btn" target="_blank" rel="noopener" href="${esc(wa(`Olá, Opkey! Quero saber sobre ${m}.`))}">${b}</a></div></article>`).join('');
+$('recursos').innerHTML = [
+  ['videocam', 'c-azu', 'Aulas ao vivo', 'Videochamada pelo Google Meet, com tela compartilhada.', '#ao-vivo'], ['timer', 'c-ros', 'Simulado cronometrado', 'Tempo de prova, resultado por matéria e gabarito comentado.', '#simulado'],
+  ['edit_note', 'c-rox', 'Editor de redação', 'Temas, cronômetro, contagem de linhas e rascunho salvo.', '#redacao'], ['graphic_eq', 'c-ver', 'Devolutiva em áudio', 'Você ouve a explicação de cada ponto da correção.', '#planos-enem'],
+  ['format_quote', 'c-lar', 'Gerador ABNT', 'Referência de livro, artigo e site montada na hora.', '#tcc'], ['chat', 'c-amb', 'Atendimento no WhatsApp', 'Contratação, envio de textos e dúvidas em uma conversa.', '#contato']]
+  .map(([i, c, t, d, l]) => `<a href="${l}">${ic(i, c)}<span><b>${t}</b>${d}</span></a>`).join('');
+
+/* ---------- Busca e menu suspenso ---------- */
+const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const INDICE = [...PLANOS.map(p => ['Plano: ' + p[0], '#planos-enem', p[4].join(' ')]), ['Aulas de Redação, História e Geografia', '#aulas-slider', 'humanas geopolitica atualidades materias'], ['Hotelaria e Turismo', '#aulas-slider', 'faculdade'],
+  ['Simulado de Humanas', '#simulado', 'prova questoes enem filosofia sociologia gratis'], ['Treino de redação', '#redacao', 'tema cronometro competencias'], ['Gerador de referência ABNT', '#tcc', 'citacao nbr 6023 livro artigo'], ['Mentoria de TCC', '#tcc', 'monografia banca'],
+  ['Trabalhos acadêmicos', '#trabalhos', 'artigo resenha relatorio estagio slides projeto pesquisa abnt formatacao'], ['Aulas ao vivo no Google Meet', '#ao-vivo', 'videochamada encontro mentoria online sala'], ['Dúvidas frequentes', '#duvidas', 'pagamento prazo preco'], ['Contato e WhatsApp', '#contato', 'telefone horario diagnostico']];
+const bl = $('busca-lista'), bi = $('busca');
+const fechaBusca = () => { bl.hidden = true; bi.setAttribute('aria-expanded', 'false') };
+bi.oninput = () => {
+  const t = semAcento(bi.value.trim()).split(/\s+/).filter(Boolean); if (!t.length) return fechaBusca();
+  const r = INDICE.filter(x => t.every(w => semAcento(x[0] + ' ' + x[2]).includes(w))).slice(0, 6);
+  bl.innerHTML = r.length ? r.map(x => `<a href="${x[1]}">${x[0]}</a>`).join('') : '<p>Nada encontrado. Tente “redação” ou “TCC”.</p>';
+  bl.hidden = false; bi.setAttribute('aria-expanded', 'true');
+};
+bi.onkeydown = e => { if (e.key === 'Enter') bl.querySelector('a')?.click(); if (e.key === 'ArrowDown') { e.preventDefault(); bl.querySelector('a')?.focus() } };
+bl.onclick = e => { const a = e.target.closest('a'); if (!a) return; if (a.textContent.startsWith('Plano')) verPlanos(true); if (a.hash === location.hash) rota(); bi.value = ''; fechaBusca() };
+const drop = document.querySelector('.drop');
+document.addEventListener('click', e => { if (!e.target.closest('.busca')) fechaBusca(); if (!e.target.closest('.drop summary')) drop.open = false });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { fechaBusca(); drop.open = false } });
 
 /* ---------- Teste rápido da capa ---------- */
 const rapidas = [
@@ -78,7 +135,7 @@ function quiz() {
     const b = e.target.closest('button'); if (!b) return;
     const ok = +b.dataset.i === it.c;
     [...$('quiz-options').children].forEach((x, i) => { x.classList.toggle('certa', ok && i === it.c); x.classList.toggle('errada', !ok && x === b) });
-    fb.hidden = false; fb.className = 'p-3 rounded-xl text-body-sm font-bold ' + (ok ? 'bg-green-soft text-on-green-soft' : 'bg-orange-soft text-on-orange-soft');
+    fb.hidden = false; fb.className = 'p-3 rounded-xl text-body-sm font-bold ' + (ok ? 'bg-ok-soft text-ok-dark' : 'bg-brand-soft text-brand-dark');
     fb.textContent = ok ? 'Correto! ' + it.e : 'Quase! Tente outra alternativa.';
   };
 }
@@ -86,20 +143,20 @@ $('quiz-next-btn').onclick = () => { qi = (qi + 1) % rapidas.length; quiz() };
 quiz();
 
 /* ---------- Textos da página inicial ---------- */
-const cartao = (t, d, n) => `<li class="bg-blue-card border border-blue-border rounded-2xl p-5 flex flex-col gap-2"><span class="font-mono text-mono-lg text-orange-soft">${n}</span><h3 class="font-headline text-title-md">${t}</h3><p class="text-body-sm text-ink-muted">${d}</p></li>`;
+const cartao = (t, d, n) => `<li class="bg-panel border border-line rounded-2xl p-5 flex flex-col gap-2"><span class="font-mono text-mono-lg text-brand">${n}</span><h3 class="font-headline text-title-md">${t}</h3><p class="text-body-sm text-muted">${d}</p></li>`;
 $('passos').innerHTML = [
   ['Diagnóstico gratuito', 'Você conta seu objetivo no WhatsApp e mostra onde está travando.'],
-  ['Plano certo', 'O professor indica o plano que resolve o seu caso, sem empurrar o mais caro.'],
+  ['Plano certo', 'Indicamos o plano que resolve o seu caso, sem empurrar o mais caro.'],
   ['Treino com correção', 'Aulas, simulados e redações comentadas em áudio, linha a linha.'],
   ['Ajuste semanal', 'A cada devolutiva você sabe o próximo ponto a melhorar.']].map((x, i) => cartao(x[0], x[1], i + 1)).join('');
 $('faq').innerHTML = [
-  ['As aulas são online?', 'Sim. O atendimento é online, para todo o Brasil, de segunda a sábado, das 08h às 20h.'],
-  ['Em quanto tempo recebo a redação corrigida?', 'Em até 48 horas, com correção linha a linha e áudio explicativo do professor.'],
+  ['As aulas são online?', 'Sim. As aulas ao vivo acontecem pelo Google Meet. O atendimento é online, para todo o Brasil, de segunda a sábado, das 08h às 20h.'],
+  ['Em quanto tempo recebo a redação corrigida?', 'Em até 48 horas, com correção linha a linha e áudio explicativo.'],
   ['Vocês fazem o TCC por mim?', 'Não. Orientamos, estruturamos e revisamos cada etapa, mas quem escreve é você. Assim você chega à banca dominando o trabalho.'],
-  ['Como contrato e pago?', 'Escolha o plano e toque no botão. A conversa abre no WhatsApp com o plano já escrito, e o professor combina o pagamento e o início com você.'],
+  ['Como contrato e pago?', 'Escolha o plano e toque no botão. A conversa abre no WhatsApp com o plano já escrito, e combinamos com você o pagamento e o início.'],
   ['O simulado do site é grátis?', 'Sim. As 12 questões de Humanas e o treino de redação são livres. As simulações completas fazem parte dos planos com “Simulação ENEM inclusa”.'],
   ['Posso mandar só uma redação para testar?', 'Pode. A Correção Avulsa Express custa R$ 29,90 por redação.']]
-  .map(([q, a]) => `<details class="bg-blue-card border border-blue-border rounded-2xl"><summary class="px-5 py-4 font-headline text-title-md cursor-pointer">${q}</summary><p class="px-5 pb-5 text-body-md text-ink-muted">${a}</p></details>`).join('');
+  .map(([q, a]) => `<details class="bg-panel border border-line rounded-2xl"><summary class="px-5 py-4 font-headline text-title-md cursor-pointer">${q}</summary><p class="px-5 pb-5 text-body-md text-muted">${a}</p></details>`).join('');
 
 /* ---------- Contato ---------- */
 const cIds = ['c-nome', 'c-nivel', 'c-objetivo', 'c-msg'], cSalvo = ler('contato', {});
@@ -107,7 +164,7 @@ cIds.forEach(i => { if (cSalvo[i]) $(i).value = cSalvo[i] });
 function contato() {
   const [n, nv, ob, m] = cIds.map(i => $(i).value.trim());
   gravar('contato', Object.fromEntries(cIds.map(i => [i, $(i).value])));
-  $('c-enviar').href = wa(`Olá, professor Nilton! Meu nome é ${n}.\nEstou em: ${nv}\nPreciso de ajuda com: ${ob}${m ? '\nMinha dificuldade: ' + m : ''}\nQuero meu diagnóstico gratuito.`);
+  $('c-enviar').href = wa(`Olá, Opkey! Meu nome é ${n}.\nEstou em: ${nv}\nPreciso de ajuda com: ${ob}${m ? '\nMinha dificuldade: ' + m : ''}\nQuero meu diagnóstico gratuito.`);
   if (n) $('c-erro').hidden = true;
 }
 $('form-contato').addEventListener('input', contato);
@@ -137,23 +194,23 @@ const resta = () => Math.max(0, LIMITE - Math.floor((Date.now() - sim.ini) / 100
 function simulado() {
   clearInterval(relogio);
   if (!sim) {
-    app.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center"><div class="flex flex-col gap-4"><p class="text-body-lg text-ink-muted">12 questões inéditas no estilo ENEM, com 5 alternativas, cronômetro e gabarito comentado.</p>
+    app.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center"><div class="flex flex-col gap-4"><p class="text-body-lg text-muted">12 questões inéditas no estilo ENEM, com 5 alternativas, cronômetro e gabarito comentado.</p>
     <ul class="flex flex-col gap-2 text-body-md"><li>36 minutos no total, 3 por questão</li><li>4 de História, 4 de Geografia, 2 de Filosofia e 2 de Sociologia</li><li>Dá para pular e voltar antes de entregar</li></ul>
-    <button id="s-ini" type="button" class="btn-o self-start">Começar agora</button></div><img src="images/image_5.jpg" alt="Estudante sorrindo enquanto resolve uma prova" class="w-full aspect-video object-cover rounded-2xl border-2 border-orange-bright"></div>`;
+    <button id="s-ini" type="button" class="btn-o self-start">Começar agora</button></div><img src="images/image_5.jpg" alt="Estudante sorrindo enquanto resolve uma prova" class="w-full aspect-video object-cover rounded-2xl border-2 border-line"></div>`;
     $('s-ini').onclick = () => { sim = { ini: Date.now(), r: Array(Q.length).fill(null), i: 0, fim: 0 }; salvarSim(); simulado() };
   } else if (sim.fim) resultado(); else questao();
 }
 function questao(foco) {
   clearInterval(relogio);
   const it = Q[sim.i], feitas = sim.r.filter(x => x !== null).length;
-  app.innerHTML = `<div class="bg-card-white text-card-ink rounded-2xl p-5 md:p-7 border-2 border-orange-bright flex flex-col gap-5">
-    <div class="flex items-center justify-between gap-3"><span class="px-3 py-1 rounded-full bg-orange-soft text-on-orange-soft text-label-sm">${it.a}</span><span id="s-rel" class="font-mono text-mono-lg" role="timer">${mmss(resta())}</span></div>
+  app.innerHTML = `<div class="bg-card-white text-card-ink rounded-2xl p-5 md:p-7 border-2 border-line flex flex-col gap-5">
+    <div class="flex items-center justify-between gap-3"><span class="px-3 py-1 rounded-full bg-brand-soft text-brand-dark text-label-sm">${it.a}</span><span id="s-rel" class="font-mono text-mono-lg" role="timer">${mmss(resta())}</span></div>
     <h2 id="s-q" tabindex="-1" class="font-headline text-title-lg outline-none">Questão ${sim.i + 1} de ${Q.length}</h2><p class="text-body-lg">${it.q}</p>
     <div id="s-o" class="flex flex-col gap-2.5">${it.o.map((t, i) => `<button type="button" class="opt ${sim.r[sim.i] === i ? 'sel' : ''}" aria-pressed="${sim.r[sim.i] === i}" data-i="${i}">${'ABCDE'[i]}) ${t}</button>`).join('')}</div>
     <div class="flex flex-wrap justify-between gap-3 pt-4 border-t border-card-border"><button id="s-ant" type="button" class="btn-l" ${sim.i ? '' : 'disabled'}>Anterior</button>
     ${sim.i < Q.length - 1 ? '<button id="s-prox" type="button" class="btn-o">Próxima</button>' : ''}</div></div>
     <div class="mt-5 flex flex-wrap items-center gap-2" aria-label="Ir para a questão">${Q.map((_, i) => `<button type="button" class="num ${sim.r[i] !== null ? 'feita' : ''} ${i === sim.i ? 'atual' : ''}" data-n="${i}" aria-label="Questão ${i + 1}${sim.r[i] !== null ? ', respondida' : ''}">${i + 1}</button>`).join('')}</div>
-    <div class="mt-5 flex flex-wrap items-center gap-4"><button id="s-fim" type="button" class="btn-g">Entregar simulado</button><p id="s-av" role="status" class="text-body-sm text-ink-muted">${feitas} de ${Q.length} respondidas</p></div>`;
+    <div class="mt-5 flex flex-wrap items-center gap-4"><button id="s-fim" type="button" class="btn-g">Entregar simulado</button><p id="s-av" role="status" class="text-body-sm text-muted">${feitas} de ${Q.length} respondidas</p></div>`;
   const ir = n => { sim.i = n; salvarSim(); questao(true) };
   $('s-o').onclick = e => { const b = e.target.closest('button'); if (b) { sim.r[sim.i] = +b.dataset.i; salvarSim(); questao(); app.querySelector(`#s-o [data-i="${b.dataset.i}"]`).focus() } };
   $('s-ant').onclick = () => ir(sim.i - 1); if ($('s-prox')) $('s-prox').onclick = () => ir(sim.i + 1);
@@ -168,12 +225,12 @@ function entregar() { sim.fim = Math.min(Date.now(), sim.ini + LIMITE * 1000); s
 function resultado() {
   const ac = Q.filter((x, i) => sim.r[i] === x.c).length, t = Math.round((sim.fim - sim.ini) / 1000);
   const areas = [...new Set(Q.map(x => x.a))].map(a => { const ix = Q.map((x, i) => i).filter(i => Q[i].a === a); return [a, ix.filter(i => sim.r[i] === Q[i].c).length, ix.length] });
-  const txt = `Olá, professor Nilton! Fiz o simulado do site NotaMax e acertei ${ac} de ${Q.length} em ${mmss(t)}.\n${areas.map(x => `${x[0]}: ${x[1]}/${x[2]}`).join('\n')}\nQuero saber como melhorar.`;
-  app.innerHTML = `<div class="bg-card-white text-card-ink rounded-2xl p-5 md:p-7 border-2 border-orange-bright flex flex-col gap-5">
-    <div><p class="font-mono text-display-lg text-orange-accent">${ac}/${Q.length}</p><p class="text-body-md text-card-muted">acertos em ${mmss(t)}. O ENEM usa a TRI, então acertos não viram nota direta.</p></div>
-    <div class="flex flex-col gap-3">${areas.map(([a, n, m]) => `<div><div class="flex justify-between text-label-md"><span>${a}</span><span>${n} de ${m}</span></div><div class="h-3 rounded-full bg-slate-200 mt-1"><div class="h-3 rounded-full bg-green-cta" style="width:${n / m * 100}%"></div></div></div>`).join('')}</div>
-    <div class="flex flex-wrap gap-3"><a class="btn-g" target="_blank" rel="noopener" href="${esc(wa(txt))}">Enviar resultado ao professor</a><button id="s-novo" type="button" class="btn-l">Refazer</button></div></div>
-    <h2 class="font-headline text-headline-lg-mobile mt-8 mb-4">Gabarito comentado</h2><div class="flex flex-col gap-3">${Q.map((x, i) => { const r = sim.r[i], ok = r === x.c; return `<details class="bg-blue-card border border-blue-border rounded-2xl"><summary class="px-5 py-4 cursor-pointer text-label-lg">Questão ${i + 1}, ${x.a}: <span class="${ok ? 'text-green-soft' : 'text-orange-soft'}">${ok ? 'acertou' : r === null ? 'em branco' : 'errou'}</span></summary><div class="px-5 pb-5 flex flex-col gap-2 text-body-md text-ink-muted"><p>${x.q}</p>${r !== null && !ok ? `<p>Sua resposta: ${'ABCDE'[r]}) ${x.o[r]}</p>` : ''}<p class="text-green-soft font-bold">Certa: ${'ABCDE'[x.c]}) ${x.o[x.c]}</p><p>${x.e}</p></div></details>` }).join('')}</div>`;
+  const txt = `Olá, Opkey! Fiz o simulado do site e acertei ${ac} de ${Q.length} em ${mmss(t)}.\n${areas.map(x => `${x[0]}: ${x[1]}/${x[2]}`).join('\n')}\nQuero saber como melhorar.`;
+  app.innerHTML = `<div class="bg-card-white text-card-ink rounded-2xl p-5 md:p-7 border-2 border-line flex flex-col gap-5">
+    <div><p class="font-mono text-display-lg text-brand">${ac}/${Q.length}</p><p class="text-body-md text-card-muted">acertos em ${mmss(t)}. O ENEM usa a TRI, então acertos não viram nota direta.</p></div>
+    <div class="flex flex-col gap-3">${areas.map(([a, n, m]) => `<div><div class="flex justify-between text-label-md"><span>${a}</span><span>${n} de ${m}</span></div><div class="h-3 rounded-full bg-slate-200 mt-1"><div class="h-3 rounded-full bg-brand" style="width:${n / m * 100}%"></div></div></div>`).join('')}</div>
+    <div class="flex flex-wrap gap-3"><a class="btn-g" target="_blank" rel="noopener" href="${esc(wa(txt))}">Enviar resultado para a Opkey</a><button id="s-novo" type="button" class="btn-l">Refazer</button></div></div>
+    <h2 class="font-headline text-headline-lg-mobile mt-8 mb-4">Gabarito comentado</h2><div class="flex flex-col gap-3">${Q.map((x, i) => { const r = sim.r[i], ok = r === x.c; return `<details class="bg-panel border border-line rounded-2xl"><summary class="px-5 py-4 cursor-pointer text-label-lg">Questão ${i + 1}, ${x.a}: <span class="${ok ? 'text-brand' : 'text-brand'}">${ok ? 'acertou' : r === null ? 'em branco' : 'errou'}</span></summary><div class="px-5 pb-5 flex flex-col gap-2 text-body-md text-muted"><p>${x.q}</p>${r !== null && !ok ? `<p>Sua resposta: ${'ABCDE'[r]}) ${x.o[r]}</p>` : ''}<p class="text-brand font-bold">Certa: ${'ABCDE'[x.c]}) ${x.o[x.c]}</p><p>${x.e}</p></div></details>` }).join('')}</div>`;
   $('s-novo').onclick = () => { sim = null; salvarSim(); simulado() };
 }
 simulado();
@@ -184,13 +241,13 @@ const comps = [['Norma-padrão', 'Reli procurando erros de grafia, vírgula e co
 const red = Object.assign({ tema: 0, texto: '', ok: [], s: 3600 }, ler('redacao', {}));
 $('r-tema').innerHTML = temas.map((t, i) => `<option value="${i}">${t}</option>`).join('');
 $('r-tema').value = red.tema; $('r-texto').value = red.texto;
-$('r-check').innerHTML = comps.map((c, i) => `<label class="flex gap-3 items-start cursor-pointer"><input id="r-c${i}" type="checkbox" class="mt-1 w-5 h-5 rounded text-green-cta" ${red.ok.includes(i) ? 'checked' : ''}><span><b class="block text-label-md">${i + 1}. ${c[0]}</b><span class="text-body-sm text-ink-muted">${c[1]}</span></span></label>`).join('');
+$('r-check').innerHTML = comps.map((c, i) => `<label class="flex gap-3 items-start cursor-pointer"><input id="r-c${i}" type="checkbox" class="mt-1 w-5 h-5 rounded text-brand" ${red.ok.includes(i) ? 'checked' : ''}><span><b class="block text-label-md">${i + 1}. ${c[0]}</b><span class="text-body-sm text-muted">${c[1]}</span></span></label>`).join('');
 function redacao() {
   red.tema = +$('r-tema').value; red.texto = $('r-texto').value; red.ok = comps.map((_, i) => i).filter(i => $('r-c' + i).checked);
   const p = (red.texto.match(/\S+/g) || []).length, l = Math.ceil(red.texto.length / 65);
   $('r-cont').textContent = `${p} palavras, cerca de ${l} ${l === 1 ? 'linha' : 'linhas'} de 30`;
   $('r-check-n').textContent = `${red.ok.length} de 5 conferidas`;
-  $('r-envia').href = wa(`Olá, professor Nilton! Escrevi uma redação e quero a Correção Avulsa (R$ 29,90).\nTema: ${temas[red.tema]}\nVou colar o texto aqui em seguida.`);
+  $('r-envia').href = wa(`Olá, Opkey! Escrevi uma redação e quero a Correção Avulsa (R$ 29,90).\nTema: ${temas[red.tema]}\nVou colar o texto aqui em seguida.`);
   gravar('redacao', red);
 }
 $('redacao').addEventListener('input', redacao);

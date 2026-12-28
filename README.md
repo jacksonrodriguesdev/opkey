@@ -1,20 +1,20 @@
-# NotaMax
+# Opkey
 
-Site da NotaMax: mentoria de ENEM, redação e trabalhos acadêmicos com o Prof. Me. Nilton Varnier.
+Site da Opkey, plataforma online de estudos para ENEM, redação e TCC.
 
 No ar em https://opkey.com.br. Cada envio para a branch `main` atualiza o site automaticamente pela Hostinger.
 
-Site estático, sem instalação: abra o `index.html` no navegador.
-
 ## Arquivos
 
-- `index.html`: textos e estrutura das páginas
-- `site.js`: simulado, treino de redação, gerador de referência ABNT e formulário
-- `site.css`: estilos (gerado com Tailwind CSS)
-- `images/`: fotos
+- `index.html`: página inicial, simulado, redação e gerador ABNT
+- `guias/`, `servicos/`, `planos/`, `tcc-nas-faculdades/`, `rs/`: páginas de conteúdo para busca
+- `site.js` e `site.css`: funções e estilos
+- `sitemap.xml`, `robots.txt` e `.htaccess`: busca, endereço único com HTTPS e página de erro
 
-## Como mudar os dados de contato
+## Mudar dados de contato
 
-E-mail, CNPJ, endereço e redes sociais ficam no bloco `DADOS`, no começo do `site.js`. Campo vazio não aparece no site.
+E-mail, CNPJ e redes sociais ficam no bloco `DADOS`, no começo do `site.js`. O WhatsApp também aparece nas páginas HTML.
 
-O número do WhatsApp aparece no bloco `DADOS` e também nos links e textos do `index.html`. Para trocar, altere nos dois arquivos.
+## Página nova
+
+Inclua o endereço em `sitemap.xml` e um link a partir do índice da pasta.
