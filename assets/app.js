@@ -38,12 +38,45 @@
   if (t && pv) { var c = function () { var n = (t.value.match(/\S+/g) || []).length; pv.textContent = n + (n === 1 ? ' palavra' : ' palavras'); }; c(); t.addEventListener('input', function () { sujo = true; c(); }); t.form.addEventListener('submit', function () { sujo = false; }); addEventListener('beforeunload', function (e) { if (sujo) e.preventDefault(); }); }
   var an = q('[data-anotar]'); if (an) { var tm, st = q('[data-anotar-estado]'); an.addEventListener('input', function () { clearTimeout(tm); st.textContent = 'Salvando…'; tm = setTimeout(function () { enviar(an.dataset.anotar, { texto: an.value }).then(function (r) { st.textContent = r.ok ? 'Salvo' : 'Não salvou. Tente de novo.'; }).catch(function () { st.textContent = 'Sem conexão. Suas anotações ainda não foram salvas.'; }); }, 700); }); }
 
-  // simulado
+  // filtro de respostas, resposta pronta e envio com Enter
+  qa('[data-filtra]').forEach(function (i) { var l = qa('details', q(i.dataset.filtra)), nd = q('[data-filtra-nada]'), n = function (x) { return x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }; i.addEventListener('input', function () { var p = n(i.value).split(/\s+/).filter(function (x) { return x.length > 2; }), v = 0; l.forEach(function (d) { var t = n(d.textContent), ok = !p.length || p.some(function (x) { return t.indexOf(x) >= 0; }); d.hidden = !ok; if (ok) v++; }); if (nd) nd.hidden = v > 0; }); });
+  qa('[data-pronta]').forEach(function (s) { s.addEventListener('change', function () { var t = q('textarea', s.form); if (s.value) { t.value = (t.value ? t.value + '\n\n' : '') + s.value; t.focus(); s.value = ''; } }); });
+  qa('[data-enter]').forEach(function (t) { t.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && innerWidth > 860) { e.preventDefault(); if (t.value.trim()) t.form.requestSubmit(); } }); });
+  var pz = q('[data-pensando]'); if (pz) qa('.chat-e form').forEach(function (f) { f.addEventListener('submit', function () { pz.hidden = false; setTimeout(function () { qa('.chat-e button').forEach(function (b) { b.disabled = true; }); }, 0); }); });
+
+  // partes da aula em abas; sem script, aparecem todas
+  var ab = q('[data-abas]');
+  if (ab) {
+    var partes = qa('[data-aba]'), abre2 = function (h, rola) { var id = h.replace('#', ''), a = partes.filter(function (p) { return p.id === id; })[0]; if (!a) { a = partes[0]; id = a.id; } partes.forEach(function (p) { p.hidden = p !== a; }); qa('a', ab).forEach(function (l) { if (l.hash === '#' + id) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }); if (rola) ab.scrollIntoView({ block: 'start' }); };
+    abre2(location.hash); if (location.hash) ab.scrollIntoView({ block: 'start' }); addEventListener('hashchange', function () { abre2(location.hash, true); });
+  }
+
+  // relógio de estudo: um aviso por minuto, só com a página em uso
+  var es = q('main[data-estudo]'), visto = Date.now(), tocando = false, soma = 0;
+  if (es) { ['pointerdown', 'keydown', 'scroll', 'pointermove'].forEach(function (k) { addEventListener(k, function () { visto = Date.now(); }, { passive: true }); }); setInterval(function () { if (D.hidden || !(tocando || Date.now() - visto < 150000)) return; soma += 5; if (soma >= 60) { soma = 0; enviar('/app/tempo').catch(function () {}); } }, 5000); }
+
+  // vídeo: guarda o ponto em que parou
+  var vd = D.getElementById('video');
+  if (vd) {
+    var yt = vd.src.indexOf('youtube') > 0, alvo = yt ? 'https://www.youtube-nocookie.com' : 'https://player.vimeo.com', salvo = +vd.dataset.pos, ultimo = 0, manda = function (o) { vd.contentWindow.postMessage(JSON.stringify(o), alvo); };
+    var guarda = function (s, fim) { s = Math.floor(s); if (Math.abs(s - salvo) < 10 && !fim) return; if (Date.now() - ultimo < 9000 && !fim) return; ultimo = Date.now(); salvo = s; enviar(vd.dataset.url, { acao: 'posicao', s: s }).catch(function () {}); };
+    var ouviu = false, vezes = 0, chama = setInterval(function () { if (ouviu || ++vezes > 40) return clearInterval(chama); if (yt) manda({ event: 'listening', id: 1 }); else ['timeupdate', 'pause', 'play', 'ended'].forEach(function (k) { manda({ method: 'addEventListener', value: k }); }); }, 500);
+    addEventListener('message', function (e) { if (e.source !== vd.contentWindow || e.origin !== alvo) return; var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+      if (!d || typeof d !== 'object') return; ouviu = true;
+      if (yt) { var i = d.info || {}; if (typeof i.playerState === 'number') { tocando = i.playerState === 1; if (i.playerState === 0) { salvo = -1; guarda(0, true); return; } } if (typeof i.currentTime === 'number' && tocando) guarda(i.currentTime); }
+      else { if (d.event === 'ready') ['timeupdate', 'pause', 'play', 'ended'].forEach(function (k) { manda({ method: 'addEventListener', value: k }); }); if (d.event === 'play') tocando = true; if (d.event === 'pause') tocando = false; if (d.event === 'ended') { tocando = false; guarda(0, true); } if (d.event === 'timeupdate' && d.data) { tocando = true; guarda(d.data.seconds); } } });
+  }
+
+  // simulado: uma questão por vez, com mapa ao lado
   var f = D.getElementById('prova'); if (!f) return;
+  var qsn = qa('fieldset', f), atual = 0, ps = q('.passa', f);
+  function vai(i, foca) { atual = Math.max(0, Math.min(qsn.length - 1, i)); qsn.forEach(function (x, k) { x.hidden = k !== atual; }); qa('.mapa a').forEach(function (a, k) { if (k === atual) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); q('[data-passa="-1"]', ps).disabled = !atual; q('[data-passa="1"]', ps).disabled = atual === qsn.length - 1; if (foca) { scrollTo(0, 0); var r = q('input:checked', qsn[atual]) || q('input', qsn[atual]); r.focus({ preventScroll: true }); } }
+  ps.hidden = false; qa('[data-passa]', ps).forEach(function (b) { b.addEventListener('click', function () { vai(atual + +b.dataset.passa, true); }); });
+  qa('.mapa a').forEach(function (a, k) { a.addEventListener('click', function (e) { e.preventDefault(); vai(k, true); }); });
   var tp = D.getElementById('tempo'), ate = Date.now() + tp.dataset.resta * 1000, fe = D.getElementById('feitas'), fa = D.getElementById('falta'), total = qa('fieldset', f).length, foi = false;
   function marca() { var n = 0; qa('fieldset', f).forEach(function (x) { var r = !!q('input[type=radio]:checked', x), v = q('[data-revisar]', x), m = q('.mapa a[href="#' + x.id + '"]'); if (r) n++; m.classList.toggle('resp', r); m.classList.toggle('rev', v.checked); }); fe.textContent = n; return n; }
   function tique() { var s = Math.max(0, Math.round((ate - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; tp.textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); tp.classList.toggle('pouco', s < 120); if (!s && !foi) { foi = true; f.submit(); } }
   f.addEventListener('change', function (e) { marca(); fa.textContent = ''; var o = e.target.closest('fieldset').dataset.o, d = e.target.type === 'radio' ? { o: o, r: e.target.value } : { o: o, v: e.target.checked ? 1 : 0 }; enviar(f.dataset.salvar, d).catch(function () { fa.textContent = 'Sem conexão. Suas respostas serão enviadas ao finalizar.'; }); });
   f.addEventListener('submit', function (e) { var n = marca(); if (n < total && !f.dataset.avisou) { e.preventDefault(); f.dataset.avisou = 1; fa.textContent = (total - n === 1 ? 'Falta 1 questão. ' : 'Faltam ' + (total - n) + ' questões. ') + 'Toque em finalizar de novo para corrigir assim mesmo.'; } });
-  marca(); tique(); setInterval(tique, 1000);
+  marca(); tique(); setInterval(tique, 1000); var pri = qsn.findIndex(function (x) { return !q('input[type=radio]:checked', x); }); vai(pri < 0 ? 0 : pri);
 })();
