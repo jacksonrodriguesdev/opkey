@@ -10,16 +10,16 @@ const COMPS = ['Norma-padrão', 'Tema e repertório', 'Argumentação', 'Coesão
 async function planos() {
   const a = await ajustes();
   return {
-    plus: { nome: 'Opkey Plus', valor: Number(a.preco_plus || 0), correcoes: 0, aulas: false, itens: ['Simulados sem limite, por matéria e completos', 'Evolução detalhada por matéria', 'Rascunhos de redação ilimitados'] },
-    redacao: { nome: 'Mentoria Redação 4x', valor: 119.90, correcoes: 4, aulas: false, itens: ['4 correções de redação por mês', 'Devolutiva em áudio', 'Simulados sem limite'] },
-    humanas: { nome: 'Trilha Humanas + ENEM', valor: 169.00, correcoes: 0, aulas: true, itens: ['4 aulas ao vivo por mês', 'Simulação mensal com revisão', 'Simulados sem limite'] },
-    completa: { nome: 'Mentoria Completa ENEM', valor: 239.00, correcoes: 5, aulas: true, itens: ['Redação semanal com áudio', '4 encontros ao vivo por mês', 'Simulados sem limite', 'Dúvidas no WhatsApp'] },
+    plus: { nome: 'Opkey Plus', valor: Number(a.preco_plus || 0), correcoes: 0, aulas: false, itens: ['Todos os cursos e a biblioteca', 'Simulados sem limite, por matéria e completos', 'Desempenho detalhado e trilha semanal'] },
+    redacao: { nome: 'Mentoria Redação 4x', valor: 119.90, correcoes: 4, aulas: false, itens: ['4 correções de redação por mês', 'Devolutiva em áudio', 'Todos os cursos e simulados sem limite'] },
+    humanas: { nome: 'Trilha Humanas + ENEM', valor: 169.00, correcoes: 0, aulas: true, itens: ['4 aulas ao vivo por mês', 'Simulação mensal com revisão', 'Todos os cursos e simulados sem limite'] },
+    completa: { nome: 'Mentoria Completa ENEM', valor: 239.00, correcoes: 5, aulas: true, itens: ['Redação semanal com áudio', '4 encontros ao vivo por mês', 'Todos os cursos e simulados sem limite', 'Dúvidas no WhatsApp'] },
   };
 }
 const CHAVES = ['plus', 'redacao', 'humanas', 'completa'];
 const planoDe = u => u.plano && u.plano !== 'gratis' && CHAVES.includes(u.plano) && u.plano_ate && ts(u.plano_ate) > Date.now() ? u.plano : 'gratis';
-const pago = u => !!u.admin || planoDe(u) !== 'gratis';
-const temAulas = async u => !!u.admin || !!(await planos())[planoDe(u)]?.aulas;
+const pago = u => !!u.admin || (u.papel && u.papel !== 'aluno') || planoDe(u) !== 'gratis';
+const temAulas = async u => !!u.admin || (u.papel && u.papel !== 'aluno') || !!(await planos())[planoDe(u)]?.aulas;
 async function correcoesLivres(u, c = db) {
   const l = (await planos())[planoDe(u)]?.correcoes || 0;
   const usadas = await c.valor("SELECT COUNT(*) FROM redacoes WHERE usuario_id = ? AND origem = 'plano' AND enviada >= DATE_FORMAT(NOW(), '%Y-%m-01')", [u.id]);
@@ -46,9 +46,26 @@ async function conquistas(uid) {
 const desempenho = async uid => (await db.todos("SELECT q.area, COUNT(*) total, SUM(i.resposta <=> q.correta) certas FROM itens i JOIN questoes q ON q.id = i.questao_id JOIN simulados s ON s.id = i.simulado_id WHERE s.usuario_id = ? AND s.fim IS NOT NULL GROUP BY q.area ORDER BY FIELD(q.area, 'História', 'Geografia', 'Filosofia', 'Sociologia')", [uid])).map(x => ({ ...x, certas: Number(x.certas) }));
 async function finalizar(s, c = db) { // corrige no servidor; o fim nunca passa do limite
   await c.q('UPDATE simulados SET fim = LEAST(NOW(), inicio + INTERVAL limite SECOND), acertos = (SELECT COUNT(*) FROM itens i JOIN questoes q ON q.id = i.questao_id WHERE i.simulado_id = simulados.id AND i.resposta = q.correta) WHERE id = ? AND fim IS NULL', [s.id]);
-  if (await c.valor('SELECT COUNT(*) FROM itens WHERE simulado_id = ? AND resposta IS NOT NULL', [s.id]) > 0) await c.q('INSERT IGNORE INTO atividade (usuario_id, dia) VALUES (?, CURDATE())', [s.usuario_id]);
+  if (await c.valor('SELECT COUNT(*) FROM itens WHERE simulado_id = ? AND resposta IS NOT NULL', [s.id]) > 0) { await c.q('INSERT IGNORE INTO atividade (usuario_id, dia) VALUES (?, CURDATE())', [s.usuario_id]); await cumprir(s.usuario_id, 'simulado', c); }
 }
 const restante = s => Math.max(0, Math.round((ts(s.inicio) + s.limite * 1000 - Date.now()) / 1000));
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const barras = l => '<div class="barras">' + l.map(d => `<div><span>${e(d.area)}</span><span>${d.certas} de ${d.total} (${pct(d.certas, d.total)}%)</span><progress max="100" value="${pct(d.certas, d.total)}"></progress></div>`).join('') + '</div>';
-module.exports = { TIPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras };
+const V = require('./ui');
+const barras = l => '<div class="barras">' + l.map(d => `<div class="${V.area(d.area)}"><span>${e(d.area)}</span><span>${d.certas} de ${d.total} (${pct(d.certas, d.total)}%)</span>${V.chave(pct(d.certas, d.total), d.area)}</div>`).join('') + '</div>';
+const verCurso = (u, k, l) => k.acesso === 'gratis' || !!l?.livre || pago(u);
+// Cursos com andamento e a próxima aula do aluno
+async function meusCursos(uid, so) {
+  const cs = await db.todos('SELECT * FROM cursos WHERE publicado = 1' + (so ? ' AND id = ?' : '') + ' ORDER BY ordem, id', so ? [so] : []);
+  const ls = await db.todos('SELECT l.id, l.titulo, l.minutos, l.livre, m.curso_id, m.id modulo_id, p.vista, p.concluida FROM licoes l JOIN modulos m ON m.id = l.modulo_id LEFT JOIN progresso p ON p.licao_id = l.id AND p.usuario_id = ? ORDER BY m.ordem, m.id, l.ordem, l.id', [uid]);
+  return cs.map(k => { const x = ls.filter(l => l.curso_id === k.id), f = x.filter(l => l.concluida).length; return { ...k, licoes: x, total: x.length, feitas: f, pct: pct(f, x.length), minutos: x.reduce((a, l) => a + l.minutos, 0), proxima: x.find(l => !l.concluida) || null, ultima: x.reduce((a, l) => l.vista && l.vista > a ? l.vista : a, '') }; });
+}
+// Marca como feita a tarefa de hoje que combina com o que o aluno acabou de fazer
+const cumprir = (uid, tipo, c = db) => c.q('UPDATE tarefas SET feita = NOW() WHERE usuario_id = ? AND dia = CURDATE() AND tipo = ? AND feita IS NULL LIMIT 1', [uid, tipo]);
+const semanaDia = d => ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(d + 'T12:00').getDay()];
+async function cupom(cod, para) {
+  const k = cod && await db.um('SELECT * FROM cupons WHERE codigo = ? AND ativo = 1 AND (validade IS NULL OR validade >= CURDATE())', [cod.toUpperCase()]); if (!k || !['tudo', para].includes(k.vale_para)) return null;
+  if (k.limite) { const n = await db.valor("SELECT (SELECT COUNT(*) FROM pedidos WHERE cupom_id = ? AND pago_em IS NOT NULL) + (SELECT COUNT(*) FROM assinaturas WHERE cupom_id = ? AND status = 'authorized')", [k.id, k.id]); if (Number(n) >= k.limite) return null; }
+  return k;
+}
+const desconto = (v, k) => !k ? v : Math.max(0, Math.round((k.tipo === 'pct' ? v * (1 - k.valor / 100) : v - k.valor) * 100) / 100);
+module.exports = { TIPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, desconto };

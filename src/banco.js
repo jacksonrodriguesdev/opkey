@@ -38,6 +38,9 @@ async function iniciar() {
   try {
     await c.query("SELECT GET_LOCK('opkey_inicio', 20)");
     for (const t of require('./tabelas')) await c.query(t);
+    const tem = new Set((await c.query('SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()'))[0].map(x => x.t + '.' + x.c));
+    for (const [t, col, def] of require('./tabelas').colunas) if (!tem.has(t + '.' + col)) await c.query(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
+    await require('./semente')(c);
     if (!(await c.query('SELECT COUNT(*) n FROM questoes'))[0][0].n) {
       const qs = require('./questoes.json');
       await c.query('INSERT INTO questoes (area, enunciado, alternativas, correta, explicacao) VALUES ?', [qs.map(x => [x[0], x[1], JSON.stringify(x[2]), x[3], x[4]])]);
@@ -54,7 +57,7 @@ function preparar() {
   if (pronto) return Promise.resolve(true);
   if (tentando) return tentando;
   if (Date.now() - ultima < 15000 && ultima) return Promise.resolve(false);
-  tentando = iniciar().then(() => { pronto = true; erro = ''; console.log('Opkey: banco pronto.'); return true; }, x => { erro = x.code || 'configuracao'; console.error('Opkey: banco indisponível: ' + (x.code || x.message)); return false; }).finally(() => { ultima = Date.now(); tentando = null; });
+  tentando = iniciar().then(() => { pronto = true; erro = ''; console.log('Opkey: banco pronto.'); setTimeout(() => require('./automacoes').ciclo(), 3000).unref(); return true; }, x => { erro = x.code || 'configuracao'; console.error('Opkey: banco indisponível: ' + (x.code || x.message)); return false; }).finally(() => { ultima = Date.now(); tentando = null; });
   return tentando;
 }
 const fazer = c => ({

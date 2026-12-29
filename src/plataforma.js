@@ -2,25 +2,31 @@ const express = require('express');
 const path = require('path');
 const db = require('./banco');
 const U = require('./util');
-const { e, url, ic, topo, marca, avisoHtml, token, igual } = U;
+const { e, url, token, igual } = U;
+const V = require('./ui');
+const arquivos = require('./arquivos');
+const mail = require('./email');
 const r = express.Router();
 const HTTPS = U.site().startsWith('https://');
 const AS = path.join(__dirname, '..', 'assets');
 for (const f of ['app.css', 'app.js']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
 
 r.use((req, res, next) => {
-  res.set({ 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'" });
+  res.set({ 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'" });
   next();
 });
 // Mostra só NOMES do que falta configurar, nunca valores.
 r.get('/saude', async (req, res) => {
   const ok = await db.preparar();
-  const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'SMTP_USER', 'SMTP_PASS', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET'].filter(k => !process.env[k]);
+  const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY'].filter(k => !process.env[k]);
   res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || undefined, variaveis_vazias: f });
 });
-const fora = (t, h, av) => topo(t, 'fora') + `<main class="cartao">${marca('/')}<h1>${e(t)}</h1>${avisoHtml(av)}${h}</main></body></html>`;
+const fora = V.fora;
 r.use(async (req, res, next) => { if (await db.preparar()) return next(); res.status(503).send(fora('Em preparação', '<p>A área do aluno da Opkey está sendo preparada e abre em breve.</p><p><a class="btn" href="/">Voltar</a></p>')); });
+r.use((req, res, next) => { require('./automacoes').ciclo(); next(); });
 r.post('/webhook', (q, s) => require('./mp').webhook(q, s));
+r.post('/webhook/resend', express.raw({ type: () => true, limit: '200kb' }), async (q, s) => { const b = Buffer.isBuffer(q.body) ? q.body.toString() : ''; if (!mail.webhookOk(b, q.headers)) return s.status(401).end(); try { await mail.evento(JSON.parse(b)); } catch (x) { console.error('Opkey: aviso do Resend: ' + x.message); } s.json({ ok: true }); });
+r.post('/webhook/descadastro', async (q, s) => { const { u, c, t } = q.query; if (!await mail.baixaOk(String(u || ''), String(t || ''))) return s.status(400).end(); await require('./conta').baixa(Number(u), String(c)); s.end(); });
 r.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 300 }));
 
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x.length === 2));
@@ -35,15 +41,17 @@ r.use(async (req, res, next) => {
   c.senha = k => typeof c.b[k] === 'string' ? c.b[k] : '';
   c.sid = /^[a-f0-9]{64}$/.test(ck.opk_sessao || '') ? db.sha(ck.opk_sessao) : null;
   c.u = c.sid ? await db.um('SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.id = ? AND s.expira > NOW()', [c.sid]) : null;
+  c.tema = ck.opk_tema === 'escuro' ? 'escuro' : 'claro'; c.pg = Math.max(1, Number.parseInt(c.q.pg, 10) || 1);
   c.av = null; if (ck.opk_aviso) { try { c.av = JSON.parse(Buffer.from(ck.opk_aviso, 'base64url').toString()); } catch { /* ignora */ } if (!Array.isArray(c.av)) c.av = null; }
   c.aviso = (t, k = 'ok') => { c.novo = [t, k]; };
   c.ir = u => { if (c.novo) res.cookie('opk_aviso', Buffer.from(JSON.stringify(c.novo)).toString('base64url'), OP); res.redirect(303, u); };
   c.usar = () => { if (c.av) res.clearCookie('opk_aviso', OP); return c.novo || c.av; };
-  c.fora = (t, h, st) => res.status(st || 200).send(fora(t, h, c.usar()));
+  c.fora = (t, h, st, o = {}) => res.status(st || 200).send(fora(t, h, c.usar(), { tema: c.tema, ...o }));
   c.simples = (t, x, st = 200) => c.fora(t, `<p>${e(x)}</p><p><a class="btn" href="/app/">Voltar</a></p>`, st);
-  c.pagina = (t, h) => {
-    const m = [['painel', 'Painel'], ['simulados', 'Simulados'], ['redacao', 'Redação'], ['aulas', 'Aulas ao vivo'], ['evolucao', 'Evolução'], ['assinatura', 'Assinatura'], ['conta', 'Minha conta']]; if (c.u.admin) m.push(['admin', 'Gestão']);
-    res.send(topo(t, 'app') + `<a class="pular" href="#c">Pular para o conteúdo</a><aside class="lateral">${marca(url('painel'))}<nav aria-label="Plataforma">` + m.map(([k, n]) => `<a href="${url(k)}"${c.p.split('-')[0] === k ? ' aria-current="page"' : ''}>${ic(k)}<span>${n}</span></a>`).join('') + `</nav><form method="post" action="${url('sair')}">${c.campo}<button class="sair">${ic('sair')}<span>Sair</span></button></form></aside><main id="c"><h1>${e(t)}</h1>${avisoHtml(c.usar())}${h}</main><script src="/app/app.js?v=3"></script></body></html>`);
+  c.pagina = async (t, h, o = {}) => {
+    const n = await db.um('SELECT COALESCE(SUM(lida IS NULL), 0) n, COALESCE(MAX(id), 0) m FROM notificacoes WHERE usuario_id = ?', [c.u.id]); c.sino = Number(n.n); c.ultima = n.m;
+    if (V.amb(c.p) === 'equipe') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL) duvidas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos");
+    res.send(V.casca(c, t, h, o));
   };
   c.entrar = async (u, limparOutras) => {
     if (limparOutras) await db.q('DELETE FROM sessoes WHERE usuario_id = ?', [u.id]); else if (c.sid) await db.q('DELETE FROM sessoes WHERE id = ?', [c.sid]);
@@ -54,20 +62,23 @@ r.use(async (req, res, next) => {
   c.csrfOk = v => igual(c.csrf, v || '');
   req.c = c;
   if (!['GET', 'HEAD', 'POST'].includes(req.method)) return res.status(405).end();
-  // o envio de áudio (multipart) confere o código dentro da própria rota
-  if (c.POST && !(req.is('multipart/form-data') && c.p === 'admin-corrigir') && !c.csrfOk(c.b.csrf)) return c.simples('Sessão expirada', 'Volte, recarregue a página e tente de novo.', 403);
+  if (c.POST && c.u && req.is('multipart/form-data')) { try { Object.assign(c, await arquivos.ler(req)); } catch { return c.simples('Envio interrompido', 'Volte e tente de novo.', 400); } }
+  if (c.POST && !c.csrfOk(c.b.csrf)) return c.simples('Sessão expirada', 'Volte, recarregue a página e tente de novo.', 403);
   next();
 });
-const conta = require('./conta'), aluno = require('./aluno'), admin = require('./admin');
+const R = {};
+for (const m of ['aluno', 'cursos', 'apoio', 'equipe', 'admin']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+const conta = require('./conta').rotas;
+const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {
   const c = req.c, p = c.p;
-  if (!p) return c.ir(url(c.u ? 'painel' : 'entrar'));
+  if (!p) return c.ir(url(c.u ? (c.u.admin ? 'admin' : V.ehEquipe(c.u) ? 'equipe' : 'painel') : 'entrar'));
   if (Object.hasOwn(conta, p)) return conta[p](c);
-  const g = p.startsWith('admin') ? admin : aluno;
-  if (!c.u) return Object.hasOwn(g, p) ? c.ir(url('entrar')) : c.simples('Página não encontrada', 'Confira o endereço.', 404);
-  if (g === admin && !c.u.admin) return c.simples('Acesso restrito', 'Esta área é da equipe Opkey.', 403);
-  if (!Object.hasOwn(g, p)) return c.simples('Página não encontrada', 'Confira o endereço ou volte ao painel.', 404);
-  return g[p](c);
+  if (Object.hasOwn(ANTIGAS, p)) return c.ir(url(ANTIGAS[p]));
+  if (!Object.hasOwn(R, p)) return c.simples('Página não encontrada', 'Confira o endereço ou volte ao painel.', 404);
+  if (!c.u) return req.get('x-opkey') ? res.status(401).end() : c.ir(url('entrar'));
+  if (!V.pode(c.u, p)) return c.simples('Acesso restrito', 'Sua conta não tem acesso a esta área.', 403);
+  return R[p](c);
 });
 r.use((x, req, res, next) => {
   if (res.headersSent) return next(x);
