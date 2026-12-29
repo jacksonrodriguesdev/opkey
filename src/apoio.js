@@ -30,7 +30,7 @@ T.notificacoes = async c => {
 T['notificacoes-json'] = async c => {
   const uid = c.u.id, d = Number.parseInt(c.q.desde, 10) || 0, f = x => ({ id: x.id, titulo: x.titulo, texto: x.texto, link: x.link, botao: x.botao, lida: !!x.lida, quando: quando(x.criado) });
   const l = await db.todos("SELECT * FROM notificacoes WHERE usuario_id = ? AND categoria <> 'oculta' ORDER BY id DESC LIMIT 12", [uid]);
-  c.res.json({ naoLidas: await naoLidas(uid), ultima: l[0]?.id || 0, novas: l.filter(x => x.id > d && !x.lida).map(f), lista: l.map(f) });
+  c.res.json({ chamada: await require('./conversa').pecas.tocando(uid), naoLidas: await naoLidas(uid), ultima: l[0]?.id || 0, novas: l.filter(x => x.id > d && !x.lida).map(f), lista: l.map(f) });
 };
 T['notificacoes-abrir'] = async c => { const n = await db.um('SELECT * FROM notificacoes WHERE id = ? AND usuario_id = ?', [c.id, c.u.id]); if (n) await db.q('UPDATE notificacoes SET lida = COALESCE(lida, NOW()) WHERE id = ?', [n.id]); c.ir(n?.link || url('notificacoes')); };
 

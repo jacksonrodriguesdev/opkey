@@ -289,6 +289,7 @@ ${V.bloco('Seus dados', `<p>Baixe uma cópia de tudo que guardamos sobre você.<
 T['conta-dados'] = async c => {
   const { senha, admin, papel, ...conta } = c.u, d = { conta };
   for (const t of ['simulados', 'redacoes', 'assinaturas', 'pagamentos', 'atividade', 'presencas', 'progresso', 'anotacoes', 'duvidas', 'tarefas', 'certificados', 'chamados', 'pedidos', 'notificacoes', 'preferencias', 'tutor_msgs', 'respostas', 'revisoes', 'entregas', 'tempo_estudo', 'compras', 'acessos']) d[t] = await db.todos(`SELECT * FROM ${t} WHERE usuario_id = ?`, [c.u.id]);
+  d.mensagens = await db.todos('SELECT m.* FROM mensagens m JOIN conversas k ON k.id = m.conversa_id WHERE k.aluno_id = ?', [c.u.id]); d.videos_assistidos = await db.todos('SELECT video_id, posicao FROM video_pos WHERE usuario_id = ?', [c.u.id]);
   d.respostas_simulados = await db.todos('SELECT i.* FROM itens i JOIN simulados s ON s.id = i.simulado_id WHERE s.usuario_id = ?', [c.u.id]);
   d.mensagens_suporte = await db.todos('SELECT m.chamado_id, m.equipe, m.texto, m.criado FROM chamado_msgs m JOIN chamados k ON k.id = m.chamado_id WHERE k.usuario_id = ? AND m.interna = 0', [c.u.id]);
   c.res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="meus-dados-opkey.json"' }).send(JSON.stringify(d, null, 2));

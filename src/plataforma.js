@@ -9,16 +9,16 @@ const mail = require('./email');
 const r = express.Router();
 const HTTPS = U.site().startsWith('https://');
 const AS = path.join(__dirname, '..', 'assets');
-for (const f of ['app.css', 'app.js']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
+for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
 
 r.use((req, res, next) => {
-  res.set({ 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'" });
+  res.set({ 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.bunnycdn.com" + (process.env.BUNNY_URL_TESTE ? ' ' + process.env.BUNNY_URL_TESTE : '') + "; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mediadelivery.net https://iframe.mediadelivery.net" + (process.env.BUNNY_PLAYER_TESTE ? ' ' + process.env.BUNNY_PLAYER_TESTE : '') + "; frame-ancestors 'none'; base-uri 'none'" });
   next();
 });
 // Mostra só NOMES do que falta configurar, nunca valores.
 r.get('/saude', async (req, res) => {
   const ok = await db.preparar();
-  const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY'].filter(k => !process.env[k]);
+  const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY', 'BUNNY_LIBRARY_ID', 'BUNNY_API_KEY', 'BUNNY_TOKEN_KEY'].filter(k => !process.env[k]);
   res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || undefined, variaveis_vazias: f });
 });
 const fora = V.fora;
@@ -50,8 +50,8 @@ r.use(async (req, res, next) => {
   c.simples = (t, x, st = 200) => c.fora(t, `<p>${e(x)}</p><p><a class="btn" href="/app/">Voltar</a></p>`, st);
   c.pagina = async (t, h, o = {}) => {
     const n = await db.um('SELECT COALESCE(SUM(lida IS NULL), 0) n, COALESCE(MAX(id), 0) m FROM notificacoes WHERE usuario_id = ?', [c.u.id]); c.sino = Number(n.n); c.ultima = n.m;
-    if (V.amb(c.p) === 'aluno') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM revisoes WHERE usuario_id = ? AND proxima <= CURDATE()) revisoes, (SELECT COUNT(*) FROM atividades a LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 AND (a.prazo IS NULL OR a.prazo >= CURDATE()) AND (e.id IS NULL OR e.status = 'refazer') AND (a.acesso = 'gratis' OR ?)) atividades", [c.u.id, c.u.id, require('./regras').pago(c.u) ? 1 : 0]);
-    if (V.amb(c.p) === 'equipe') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL) duvidas, (SELECT COUNT(*) FROM entregas WHERE status = 'recebida') entregas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos");
+    if (V.amb(c.p) === 'aluno') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM revisoes WHERE usuario_id = ? AND proxima <= CURDATE()) revisoes, (SELECT COUNT(*) FROM atividades a LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 AND (a.prazo IS NULL OR a.prazo >= CURDATE()) AND (e.id IS NULL OR e.status = 'refazer') AND (a.acesso = 'gratis' OR ?)) atividades, (SELECT COUNT(*) FROM conversas k WHERE k.aluno_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.aluno_leu AND m.autor_id = k.mentor_id)) conversas", [c.u.id, c.u.id, require('./regras').pago(c.u) ? 1 : 0, c.u.id]);
+    if (V.amb(c.p) === 'equipe') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL) duvidas, (SELECT COUNT(*) FROM entregas WHERE status = 'recebida') entregas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos, (SELECT COUNT(*) FROM conversas k WHERE k.mentor_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.mentor_leu AND m.autor_id = k.aluno_id)) conversas", [c.u.id]);
     res.send(V.casca(c, t, h, o));
   };
   c.entrar = async (u, limparOutras) => {
@@ -68,7 +68,7 @@ r.use(async (req, res, next) => {
   next();
 });
 const R = {};
-for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
 const conta = require('./conta').rotas;
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {
