@@ -31,6 +31,10 @@ module.exports = async c => {
     }
   }
   // Áreas novas, assuntos e questões de fim de aula
+  if (!await feito('ajuda_pagar')) {
+    await c.query('INSERT INTO ajuda (titulo, texto, ordem, categoria) VALUES ?', [[['Quais são as formas de pagamento?', 'Na renovação automática, cartão de crédito. Pagando por período ou comprando um curso ou serviço, você escolhe entre **Pix**, **cartão** e **boleto**. Tudo passa pelo Mercado Pago.', 20, 'Pagamentos'], ['Meu cartão foi recusado', 'Confira o limite e se o e-mail informado é o mesmo da sua conta no Mercado Pago. Se continuar, escolha **Pagar por período** e use o **Pix**.', 21, 'Pagamentos']]]);
+    await c.execute("UPDATE ajuda SET texto = ? WHERE titulo = 'Quero desistir e receber meu dinheiro de volta'", ['Você tem 7 dias depois da contratação. Abra **Assinatura**, ache o pagamento na lista e toque em **Pedir reembolso**. Em serviços, o botão fica na página do pedido.']);
+  }
   if (!await feito('treino')) {
     const T = require('./treino'), COL = 'INSERT INTO questoes (area, assunto, enunciado, alternativas, correta, explicacao, licao_id) VALUES ?', f = (q, l) => [q.area, q.assunto, q.enunciado, q.alternativas, q.correta, q.explicacao, l];
     for (const [i, q] of require('./questoes.json').entries()) await c.execute("UPDATE questoes SET assunto = ? WHERE enunciado = ? AND assunto = ''", [T.ASSUNTOS[i], q[1]]);

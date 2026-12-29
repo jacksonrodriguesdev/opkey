@@ -51,7 +51,7 @@ async function ciclo() {
   try {
     const dono = await db.q("UPDATE ajustes SET valor = ? WHERE chave = 'ciclo' AND CAST(valor AS UNSIGNED) < ?", [String(Math.floor(Date.now() / 1000)), Math.floor(Date.now() / 1000) - 50]);
     if (!dono.affectedRows && (await db.q("INSERT IGNORE INTO ajustes (chave, valor) VALUES ('ciclo', ?)", [String(Math.floor(Date.now() / 1000))])).affectedRows === 0) return;
-    await rodar(); await require('./email').processar(40);
+    await rodar(); await require('./mp').conferir(); await require('./email').processar(40);
   } catch (x) { console.error('Opkey: automações: ' + x.message); }
 }
 const ligar = () => { setInterval(ciclo, 60000).unref(); };

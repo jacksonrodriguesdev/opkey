@@ -45,6 +45,8 @@ module.exports = [
   `CREATE TABLE IF NOT EXISTS tempo_estudo (usuario_id INT UNSIGNED NOT NULL, dia DATE NOT NULL, segundos INT NOT NULL DEFAULT 0, batida DATETIME NULL, PRIMARY KEY (usuario_id, dia), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS atividades (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, titulo VARCHAR(160) NOT NULL, texto TEXT NOT NULL, area VARCHAR(30) NOT NULL, acesso VARCHAR(12) NOT NULL DEFAULT 'assinante', prazo DATE NULL, arquivo_id INT UNSIGNED NULL, publicada TINYINT NOT NULL DEFAULT 0, criado DATETIME NOT NULL, FOREIGN KEY (arquivo_id) REFERENCES arquivos (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS entregas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, atividade_id INT UNSIGNED NOT NULL, usuario_id INT UNSIGNED NOT NULL, texto MEDIUMTEXT NOT NULL, arquivo_id INT UNSIGNED NULL, status VARCHAR(12) NOT NULL DEFAULT 'recebida', nota DECIMAL(4,1) NULL, comentario TEXT NULL, criado DATETIME NOT NULL, avaliada DATETIME NULL, UNIQUE KEY au (atividade_id, usuario_id), KEY s (status), FOREIGN KEY (atividade_id) REFERENCES atividades (id) ON DELETE CASCADE, FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (arquivo_id) REFERENCES arquivos (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS compras (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NULL, tipo VARCHAR(10) NOT NULL, plano VARCHAR(20) NOT NULL DEFAULT '', meses TINYINT NOT NULL DEFAULT 0, curso_id INT UNSIGNED NULL, nome VARCHAR(160) NOT NULL, valor DECIMAL(10,2) NOT NULL, cupom_id INT UNSIGNED NULL, status VARCHAR(12) NOT NULL DEFAULT 'pendente', link VARCHAR(400) NOT NULL DEFAULT '', meio VARCHAR(30) NOT NULL DEFAULT '', mp_id VARCHAR(40) NULL, dias INT NOT NULL DEFAULT 0, criado DATETIME NOT NULL, pago_em DATETIME NULL, KEY u (usuario_id), KEY s (status, criado), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL, FOREIGN KEY (curso_id) REFERENCES cursos (id) ON DELETE SET NULL, FOREIGN KEY (cupom_id) REFERENCES cupons (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS acessos (usuario_id INT UNSIGNED NOT NULL, curso_id INT UNSIGNED NOT NULL, criado DATETIME NOT NULL, PRIMARY KEY (usuario_id, curso_id), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (curso_id) REFERENCES cursos (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
@@ -53,6 +55,18 @@ module.exports.colunas = [
   ['usuarios', 'email_ruim', 'TINYINT NOT NULL DEFAULT 0'],
   ['assinaturas', 'cupom_id', 'INT UNSIGNED NULL'],
   ['itens', 'revisar', 'TINYINT NOT NULL DEFAULT 0'],
+  ['pagamentos', 'nome', "VARCHAR(160) NOT NULL DEFAULT ''"],
+  ['pagamentos', 'compra_id', 'INT UNSIGNED NULL'],
+  ['pagamentos', 'pagamento_id', 'VARCHAR(40) NULL'],
+  ['pagamentos', 'meio', "VARCHAR(30) NOT NULL DEFAULT ''"],
+  ['pagamentos', 'dev_pedido', 'DATETIME NULL'],
+  ['pedidos', 'meio', "VARCHAR(30) NOT NULL DEFAULT ''"],
+  ['pedidos', 'dev_pedido', 'DATETIME NULL'],
+  ['pedidos', 'devolvido', 'DATETIME NULL'],
+  ['pedidos', 'checkout', 'DATETIME NULL'],
+  ['assinaturas', 'inicio', 'DATETIME NULL'],
+  ['usuarios', 'email_mp', "VARCHAR(190) NOT NULL DEFAULT ''"],
+  ['cursos', 'preco', 'DECIMAL(10,2) NULL'],
   ['questoes', 'assunto', "VARCHAR(60) NOT NULL DEFAULT ''"],
   ['questoes', 'licao_id', 'INT UNSIGNED NULL'],
   ['progresso', 'posicao', 'INT NOT NULL DEFAULT 0'],

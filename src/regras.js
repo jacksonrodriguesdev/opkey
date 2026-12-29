@@ -53,10 +53,10 @@ const restante = s => Math.max(0, Math.round((ts(s.inicio) + s.limite * 1000 - D
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const V = require('./ui');
 const barras = l => '<div class="barras">' + l.map(d => `<div class="${V.area(d.area)}"><span>${e(d.area)}</span><span>${d.certas} de ${d.total} (${pct(d.certas, d.total)}%)</span>${V.chave(pct(d.certas, d.total), d.area)}</div>`).join('') + '</div>';
-const verCurso = (u, k, l) => k.acesso === 'gratis' || !!l?.livre || pago(u);
+const verCurso = (u, k, l) => k.acesso === 'gratis' || !!k.comprado || !!l?.livre || pago(u);
 // Cursos com andamento e a próxima aula do aluno
 async function meusCursos(uid, so) {
-  const cs = await db.todos('SELECT * FROM cursos WHERE publicado = 1' + (so ? ' AND id = ?' : '') + ' ORDER BY ordem, id', so ? [so] : []);
+  const cs = await db.todos('SELECT k.*, EXISTS (SELECT 1 FROM acessos a WHERE a.curso_id = k.id AND a.usuario_id = ?) comprado FROM cursos k WHERE publicado = 1' + (so ? ' AND id = ?' : '') + ' ORDER BY ordem, id', so ? [uid, so] : [uid]);
   const ls = await db.todos('SELECT l.id, l.titulo, l.minutos, l.livre, m.curso_id, m.id modulo_id, p.vista, p.concluida FROM licoes l JOIN modulos m ON m.id = l.modulo_id LEFT JOIN progresso p ON p.licao_id = l.id AND p.usuario_id = ? ORDER BY m.ordem, m.id, l.ordem, l.id', [uid]);
   return cs.map(k => { const x = ls.filter(l => l.curso_id === k.id), f = x.filter(l => l.concluida).length; return { ...k, licoes: x, total: x.length, feitas: f, pct: pct(f, x.length), minutos: x.reduce((a, l) => a + l.minutos, 0), proxima: x.find(l => !l.concluida) || null, ultima: x.reduce((a, l) => l.vista && l.vista > a ? l.vista : a, '') }; });
 }
@@ -65,8 +65,12 @@ const cumprir = (uid, tipo, c = db) => c.q('UPDATE tarefas SET feita = NOW() WHE
 const semanaDia = d => ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(d + 'T12:00').getDay()];
 async function cupom(cod, para) {
   const k = cod && await db.um('SELECT * FROM cupons WHERE codigo = ? AND ativo = 1 AND (validade IS NULL OR validade >= CURDATE())', [cod.toUpperCase()]); if (!k || !['tudo', para].includes(k.vale_para)) return null;
-  if (k.limite) { const n = await db.valor("SELECT (SELECT COUNT(*) FROM pedidos WHERE cupom_id = ? AND pago_em IS NOT NULL) + (SELECT COUNT(*) FROM assinaturas WHERE cupom_id = ? AND status = 'authorized')", [k.id, k.id]); if (Number(n) >= k.limite) return null; }
+  if (k.limite) { const n = await db.valor("SELECT (SELECT COUNT(*) FROM pedidos WHERE cupom_id = ? AND pago_em IS NOT NULL) + (SELECT COUNT(*) FROM assinaturas WHERE cupom_id = ? AND status = 'authorized') + (SELECT COUNT(*) FROM compras WHERE cupom_id = ? AND status = 'pago')", [k.id, k.id, k.id]); if (Number(n) >= k.limite) return null; }
   return k;
 }
+// Preço de um plano por período, com o desconto que a gestão escolheu para cada prazo
+const PERIODOS = [1, 3, 6, 12];
+const descPeriodo = async m => { const n = Number((await ajustes())['desc_' + m] || 0); return n > 0 && n <= 60 ? n : 0; };
+const precoPeriodo = async (v, m) => Math.round(v * m * (100 - await descPeriodo(m))) / 100;
 const desconto = (v, k) => !k ? v : Math.max(0, Math.round((k.tipo === 'pct' ? v * (1 - k.valor / 100) : v - k.valor) * 100) / 100);
-module.exports = { TIPOS, GRUPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, desconto };
+module.exports = { PERIODOS, descPeriodo, precoPeriodo, TIPOS, GRUPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, desconto };
