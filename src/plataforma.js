@@ -15,7 +15,7 @@ r.use((req, res, next) => {
 // Mostra só NOMES do que falta configurar, nunca valores.
 r.get('/saude', async (req, res) => {
   const ok = await db.preparar();
-  const f = ['DB_NAME', 'DB_USER', 'DB_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_SENHA', 'SMTP_USER', 'SMTP_PASS', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET'].filter(k => !process.env[k]);
+  const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'SMTP_USER', 'SMTP_PASS', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET'].filter(k => !process.env[k]);
   res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || undefined, variaveis_vazias: f });
 });
 const fora = (t, h, av) => topo(t, 'fora') + `<main class="cartao">${marca('/')}<h1>${e(t)}</h1>${avisoHtml(av)}${h}</main></body></html>`;
