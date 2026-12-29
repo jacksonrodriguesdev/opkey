@@ -22,6 +22,8 @@ Na primeira vez que liga, o aplicativo cria as tabelas, as questões e o acesso 
 ## Ligações
 
 - E-mails: Resend. Webhook em `/app/webhook/resend`
+- Vídeos: Bunny Stream, com envio do navegador direto para a hospedagem (`src/video.js`, `assets/envio.js`), ou links do YouTube e do Vimeo. O passo a passo fica em Gestão > Vídeos
+- Conversas e chamadas 1 a 1: `src/conversa.js` e `assets/conversa.js`. A chamada é direta entre os navegadores (WebRTC)
 - Pagamentos: Mercado Pago. mensalidade no cartão, planos por período (Pix, cartão, boleto), cursos avulsos e serviços. Webhook em `/app/webhook`, com os eventos de pagamentos e de planos e assinaturas. O passo a passo fica em Gestão > Mercado Pago
 - Tutor: Anthropic. Sem a chave, a página avisa que abre em breve
 
