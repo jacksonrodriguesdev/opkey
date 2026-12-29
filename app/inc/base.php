@@ -5,7 +5,7 @@ error_reporting(E_ALL); ini_set('display_errors', '0'); ini_set('log_errors', '1
 date_default_timezone_set('America/Sao_Paulo'); mb_internal_encoding('UTF-8');
 
 // Senhas e chaves ficam fora da pasta pública, nunca no GitHub.
-define('PRIVADO', getenv('OPKEY_PRIVADO') ?: dirname(realpath($_SERVER['DOCUMENT_ROOT']) ?: __DIR__));
+define('PRIVADO', getenv('OPKEY_PRIVADO') ?: dirname(__DIR__, 3)); // pasta ao lado da pasta pública do site
 $CFG = is_file(PRIVADO . '/opkey-config.php') ? require PRIVADO . '/opkey-config.php' : null;
 
 function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
