@@ -1,20 +1,26 @@
 # Opkey
 
-Site da Opkey, plataforma online de estudos para ENEM, redação e TCC.
+Site e plataforma de estudos da Opkey: ENEM, redação e TCC. Aplicativo Node.js (Express) com MySQL.
 
-No ar em https://opkey.com.br. Cada envio para a branch `main` atualiza o site automaticamente pela Hostinger.
+Cada envio para a branch `main` faz a Hostinger publicar de novo.
 
-## Arquivos
+## Estrutura
 
-- `index.html`: página inicial, simulado, redação e gerador ABNT
-- `guias/`, `servicos/`, `planos/`, `tcc-nas-faculdades/`, `rs/`: páginas de conteúdo para busca
-- `site.js` e `site.css`: funções e estilos
-- `sitemap.xml`, `robots.txt` e `.htaccess`: busca, página de erro e cache
+- `server.js`: liga o site e a plataforma
+- `src/`: login, área do aluno, gestão, Mercado Pago e banco de dados
+- `assets/`: estilo e script da plataforma (`/app`)
+- `index.html`, `site.css`, `site.js`, `guias/`, `servicos/`, `planos/`, `rs/`, `tcc-nas-faculdades/`: site público
 
-## Mudar dados de contato
+## Configuração
 
-E-mail, CNPJ e redes sociais ficam no bloco `DADOS`, no começo do `site.js`. O WhatsApp também aparece nas páginas HTML.
+As senhas ficam só nas variáveis de ambiente. Os nomes estão em `.env.example`. Nunca envie o arquivo `.env`.
 
-## Página nova
+Na primeira vez que liga, o aplicativo cria as tabelas, as questões e o acesso de dono (`ADMIN_EMAIL` e `ADMIN_SENHA`).
 
-Inclua o endereço em `sitemap.xml` e um link a partir do índice da pasta.
+`/app/saude` mostra se o banco conectou e quais variáveis estão vazias, sem mostrar valores.
+
+## Rodar no computador
+
+1. Ligue o MySQL do Laragon.
+2. Copie `.env.example` para `.env` e preencha.
+3. `npm install` e depois `npm start`.

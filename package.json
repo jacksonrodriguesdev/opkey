@@ -1,0 +1,10 @@
+{
+  "name": "opkey",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Site e plataforma de estudos da Opkey",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20.12" },
+  "dependencies": { "busboy": "^1.6.0", "express": "^5.0.0", "mysql2": "^3.0.0", "nodemailer": "^11.0.0" }
+}
