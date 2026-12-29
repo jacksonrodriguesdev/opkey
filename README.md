@@ -7,7 +7,7 @@ Cada envio para a branch `main` faz a Hostinger publicar de novo.
 ## Estrutura
 
 - `server.js`: liga o site e a plataforma
-- `src/`: login, área do aluno, gestão, Mercado Pago e banco de dados
+- `src/`: a plataforma. `aluno`, `cursos`, `apoio` e `tutor` são o painel do aluno; `equipe` é o painel de mentores e atendimento; `admin` é a gestão; `notificar`, `email` e `automacoes` cuidam dos avisos
 - `assets/`: estilo e script da plataforma (`/app`)
 - `index.html`, `site.css`, `site.js`, `guias/`, `servicos/`, `planos/`, `rs/`, `tcc-nas-faculdades/`: site público
 
@@ -18,6 +18,12 @@ As senhas ficam só nas variáveis de ambiente. Os nomes estão em `.env.example
 Na primeira vez que liga, o aplicativo cria as tabelas, as questões e o acesso de dono (`ADMIN_EMAIL` e `ADMIN_SENHA`).
 
 `/app/saude` mostra se o banco conectou e quais variáveis estão vazias, sem mostrar valores.
+
+## Ligações
+
+- E-mails: Resend. Webhook em `/app/webhook/resend`
+- Pagamentos: Mercado Pago. Webhook em `/app/webhook`, com os eventos de assinaturas e pagamentos
+- Tutor: Anthropic. Sem a chave, a página avisa que abre em breve
 
 ## Rodar no computador
 

@@ -15,4 +15,4 @@ for (const p of ['images', 'guias', 'servicos', 'planos', 'rs', 'tcc-nas-faculda
 for (const f of ['index.html', 'site.css', 'site.js', 'robots.txt', 'sitemap.xml']) app.get(f === 'index.html' ? ['/', '/index.html'] : '/' + f, (q, r) => r.sendFile(path.join(__dirname, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
 app.use((q, r) => r.status(404).sendFile(path.join(__dirname, '404.html')));
 
-app.listen(process.env.PORT || 3000, () => { console.log('Opkey no ar na porta ' + (process.env.PORT || 3000)); require('./src/banco').preparar(); });
+app.listen(process.env.PORT || 3000, () => { console.log('Opkey no ar na porta ' + (process.env.PORT || 3000)); require('./src/banco').preparar(); require('./src/automacoes').ligar(); });
