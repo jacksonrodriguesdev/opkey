@@ -67,6 +67,9 @@
       else { if (d.event === 'ready') ['timeupdate', 'pause', 'play', 'ended'].forEach(function (k) { manda({ method: 'addEventListener', value: k }); }); if (d.event === 'play') tocando = true; if (d.event === 'pause') tocando = false; if (d.event === 'ended') { tocando = false; guarda(0, true); } if (d.event === 'timeupdate' && d.data) { tocando = true; guarda(d.data.seconds); } } });
   }
 
+  // volta do pagamento: confere de novo até confirmar
+  if (q('[data-espera]')) { var vz = 0, rel = setInterval(function () { if (D.hidden) return; if (++vz > 20) return clearInterval(rel); fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { if (t.indexOf('data-espera') < 0) location.reload(); }).catch(function () {}); }, 12000); }
+
   // simulado: uma questão por vez, com mapa ao lado
   var f = D.getElementById('prova'); if (!f) return;
   var qsn = qa('fieldset', f), atual = 0, ps = q('.passa', f);
