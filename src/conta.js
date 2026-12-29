@@ -84,7 +84,7 @@ T.descadastro = async c => {
 };
 // Certificado: página pública, para quem quiser conferir a autenticidade
 T.certificado = async c => {
-  const x = await db.um('SELECT * FROM certificados WHERE codigo = ?', [String(c.q.c || '').toUpperCase().slice(0, 20)]);
+  const x = await db.um('SELECT * FROM certificados WHERE codigo = ? AND revogado IS NULL', [String(c.q.c || '').toUpperCase().slice(0, 20)]);
   if (!x) return c.simples('Certificado não encontrado', 'Confira o código e tente de novo.', 404);
   c.fora('Certificado de conclusão', `<p>A Opkey certifica que</p><p class="nome-c">${e(x.nome)}</p><p>concluiu o curso livre online</p><h2>${e(x.titulo)}</h2><p>com carga horária estimada de ${Math.max(1, Math.round(x.minutos / 60))} ${Math.round(x.minutos / 60) > 1 ? 'horas' : 'hora'}, em ${dataBr(x.emitido)}.</p>${V.chave(100, 'Curso concluído', 30)}<p class="mini">Código ${e(x.codigo)}. Confira em ${e(site().replace(/^https?:\/\//, ''))}/app/certificado?c=${e(x.codigo)}<br>Curso livre, sem equivalência a curso técnico ou de graduação.</p><p class="nao-imprime"><button class="btn" type="button" data-imprimir>${V.ic('imprimir')}Imprimir ou salvar em PDF</button></p><script src="/app/app.js?v=11"></script>`, 200, { c: 'cert', tema: 'claro' });
 };

@@ -40,6 +40,11 @@ module.exports = [
   `CREATE TABLE IF NOT EXISTS automacoes (chave VARCHAR(30) PRIMARY KEY, ativo TINYINT NOT NULL DEFAULT 1, titulo VARCHAR(160) NOT NULL, texto VARCHAR(500) NOT NULL, rodou DATETIME NULL, enviados INT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS auditoria (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NULL, acao VARCHAR(60) NOT NULL, alvo VARCHAR(160) NOT NULL DEFAULT '', criado DATETIME NOT NULL, KEY c (criado), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS tutor_msgs (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, papel VARCHAR(10) NOT NULL, texto TEXT NOT NULL, criado DATETIME NOT NULL, KEY u (usuario_id, id), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS respostas (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, questao_id INT UNSIGNED NOT NULL, origem VARCHAR(10) NOT NULL, resposta TINYINT NOT NULL, certa TINYINT NOT NULL, criado DATETIME NOT NULL, KEY u (usuario_id, questao_id), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (questao_id) REFERENCES questoes (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS revisoes (usuario_id INT UNSIGNED NOT NULL, questao_id INT UNSIGNED NOT NULL, nivel TINYINT NOT NULL DEFAULT 0, erros INT NOT NULL DEFAULT 1, proxima DATE NOT NULL, PRIMARY KEY (usuario_id, questao_id), KEY p (usuario_id, proxima), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (questao_id) REFERENCES questoes (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS tempo_estudo (usuario_id INT UNSIGNED NOT NULL, dia DATE NOT NULL, segundos INT NOT NULL DEFAULT 0, batida DATETIME NULL, PRIMARY KEY (usuario_id, dia), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS atividades (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, titulo VARCHAR(160) NOT NULL, texto TEXT NOT NULL, area VARCHAR(30) NOT NULL, acesso VARCHAR(12) NOT NULL DEFAULT 'assinante', prazo DATE NULL, arquivo_id INT UNSIGNED NULL, publicada TINYINT NOT NULL DEFAULT 0, criado DATETIME NOT NULL, FOREIGN KEY (arquivo_id) REFERENCES arquivos (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS entregas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, atividade_id INT UNSIGNED NOT NULL, usuario_id INT UNSIGNED NOT NULL, texto MEDIUMTEXT NOT NULL, arquivo_id INT UNSIGNED NULL, status VARCHAR(12) NOT NULL DEFAULT 'recebida', nota DECIMAL(4,1) NULL, comentario TEXT NULL, criado DATETIME NOT NULL, avaliada DATETIME NULL, UNIQUE KEY au (atividade_id, usuario_id), KEY s (status), FOREIGN KEY (atividade_id) REFERENCES atividades (id) ON DELETE CASCADE, FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (arquivo_id) REFERENCES arquivos (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
@@ -48,5 +53,12 @@ module.exports.colunas = [
   ['usuarios', 'email_ruim', 'TINYINT NOT NULL DEFAULT 0'],
   ['assinaturas', 'cupom_id', 'INT UNSIGNED NULL'],
   ['itens', 'revisar', 'TINYINT NOT NULL DEFAULT 0'],
+  ['questoes', 'assunto', "VARCHAR(60) NOT NULL DEFAULT ''"],
+  ['questoes', 'licao_id', 'INT UNSIGNED NULL'],
+  ['progresso', 'posicao', 'INT NOT NULL DEFAULT 0'],
+  ['usuarios', 'oculta', "VARCHAR(200) NOT NULL DEFAULT ''"],
+  ['chamados', 'prioridade', "VARCHAR(8) NOT NULL DEFAULT 'normal'"],
+  ['chamado_msgs', 'auto', 'TINYINT NOT NULL DEFAULT 0'],
+  ['certificados', 'revogado', 'DATETIME NULL'],
   ['aulas', 'area', "VARCHAR(30) NOT NULL DEFAULT 'Humanas'"],
 ];

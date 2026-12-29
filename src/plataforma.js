@@ -50,7 +50,8 @@ r.use(async (req, res, next) => {
   c.simples = (t, x, st = 200) => c.fora(t, `<p>${e(x)}</p><p><a class="btn" href="/app/">Voltar</a></p>`, st);
   c.pagina = async (t, h, o = {}) => {
     const n = await db.um('SELECT COALESCE(SUM(lida IS NULL), 0) n, COALESCE(MAX(id), 0) m FROM notificacoes WHERE usuario_id = ?', [c.u.id]); c.sino = Number(n.n); c.ultima = n.m;
-    if (V.amb(c.p) === 'equipe') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL) duvidas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos");
+    if (V.amb(c.p) === 'aluno') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM revisoes WHERE usuario_id = ? AND proxima <= CURDATE()) revisoes, (SELECT COUNT(*) FROM atividades a LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 AND (a.prazo IS NULL OR a.prazo >= CURDATE()) AND (e.id IS NULL OR e.status = 'refazer') AND (a.acesso = 'gratis' OR ?)) atividades", [c.u.id, c.u.id, require('./regras').pago(c.u) ? 1 : 0]);
+    if (V.amb(c.p) === 'equipe') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL) duvidas, (SELECT COUNT(*) FROM entregas WHERE status = 'recebida') entregas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos");
     res.send(V.casca(c, t, h, o));
   };
   c.entrar = async (u, limparOutras) => {
@@ -67,7 +68,7 @@ r.use(async (req, res, next) => {
   next();
 });
 const R = {};
-for (const m of ['aluno', 'cursos', 'apoio', 'equipe', 'admin']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
 const conta = require('./conta').rotas;
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {

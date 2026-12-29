@@ -9,10 +9,12 @@ const LISTA = {
   aula_amanha: { nome: 'Aula ao vivo amanhã', quando: 'Um dia antes, para quem tem acesso às aulas', titulo: 'Amanhã tem aula: {{aula}}', texto: 'Começa às {{hora}}, pelo Google Meet. A sala abre 15 minutos antes, na sua agenda.' },
   aula_agora: { nome: 'Sala aberta', quando: 'Quinze minutos antes da aula', titulo: 'A sala está aberta: {{aula}}', texto: 'A aula começa às {{hora}}. Entre pela agenda.' },
   revisao: { nome: 'Revisão dos erros', quando: 'Dois dias depois de um simulado abaixo de 60%', titulo: 'Hora de rever seus erros', texto: 'Faz dois dias que você fez um simulado com {{pct}}% de acertos. Rever as explicações agora ajuda a fixar.' },
+  revisao_dia: { nome: 'Revisão do dia', quando: 'À tarde, para quem ainda tem questões para rever hoje', titulo: '{{questoes}} esperando sua revisão', texto: 'São questões que você errou, na hora certa de lembrar. Leva poucos minutos, {{nome}}.' },
+  atividade_prazo: { nome: 'Entrega perto do prazo', quando: 'Um dia antes, para quem ainda não entregou', titulo: 'Último dia amanhã: {{atividade}}', texto: 'Você ainda não entregou esta atividade. O prazo termina amanhã.' },
   plano_vencendo: { nome: 'Plano perto do fim', quando: 'Três dias antes, para quem não tem renovação automática', titulo: 'Seu plano vai até {{data}}', texto: 'Para continuar com simulados sem limite e os cursos completos, renove em Assinatura.' },
   resumo: { nome: 'Resumo da semana', quando: 'Segunda de manhã, para quem estudou na semana anterior', titulo: 'Sua semana na Opkey', texto: 'Você estudou em {{dias}} dias, respondeu {{questoes}} questões e acertou {{pct}}%.' },
 };
-const CAT = { aula_amanha: 'aulas', aula_agora: 'aulas', plano_vencendo: 'pagamentos', boas_vindas: 'estudo' };
+const CAT = { atividade_prazo: 'redacao', aula_amanha: 'aulas', aula_agora: 'aulas', plano_vencendo: 'pagamentos', boas_vindas: 'estudo' };
 const troca = (s, v) => s.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => k in v ? v[k] : m);
 let ultimo = 0, rodando = false;
 
@@ -37,6 +39,8 @@ async function rodar(agora = new Date()) {
       await dia('revisao', async () => { for (const x of await db.todos('SELECT * FROM simulados WHERE DATE(fim) = CAST(? AS DATE) - INTERVAL 2 DAY AND acertos / total < 0.6', [hj])) await mandar('revisao', x.usuario_id, hj, { pct: Math.round(x.acertos / x.total * 100) }, { link: '/app/simulados-resultado?id=' + x.id, botao: 'Rever erros', icone: 'alvo' }); });
       await dia('plano_vencendo', async () => { for (const x of await db.todos("SELECT u.id uid, u.plano_ate FROM usuarios u WHERE u.plano <> 'gratis' AND DATE(u.plano_ate) = CAST(? AS DATE) + INTERVAL 3 DAY AND NOT EXISTS (SELECT 1 FROM assinaturas a WHERE a.usuario_id = u.id AND a.status = 'authorized')", [hj])) await mandar('plano_vencendo', x.uid, x.plano_ate.slice(0, 10), { data: br(x.plano_ate) }, { link: '/app/assinatura', botao: 'Ver planos', icone: 'assinatura' }); });
     }
+    if (h >= 14 && h < 20) await dia('revisao_dia', async () => { for (const x of await db.todos("SELECT r.usuario_id uid, COUNT(*) n FROM revisoes r JOIN usuarios u ON u.id = r.usuario_id WHERE r.proxima <= ? AND u.admin = 0 AND u.papel = 'aluno' GROUP BY r.usuario_id", [hj])) await mandar('revisao_dia', x.uid, hj, { questoes: x.n === 1 ? '1 questão' : x.n + ' questões' }, { link: '/app/revisao', botao: 'Revisar agora', icone: 'alvo' }); });
+    if (h >= 9 && h < 20) await dia('atividade_prazo', async () => { for (const x of await db.todos("SELECT u.id uid, a.id, a.titulo FROM atividades a JOIN usuarios u ON u.admin = 0 AND u.papel = 'aluno' AND (a.acesso = 'gratis' OR (u.plano <> 'gratis' AND u.plano_ate > NOW())) LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = u.id WHERE a.publicada = 1 AND a.prazo = CAST(? AS DATE) + INTERVAL 1 DAY AND (e.id IS NULL OR e.status = 'refazer')", [hj])) await mandar('atividade_prazo', x.uid, x.id, { atividade: x.titulo }, { link: '/app/atividade?id=' + x.id, botao: 'Abrir atividade', icone: 'nota' }); });
     if (h >= 18 && h < 22) await dia('sequencia', async () => { const { sequencia } = require('./regras'); for (const x of await db.todos('SELECT usuario_id uid FROM atividade WHERE dia = CAST(? AS DATE) - INTERVAL 1 DAY AND usuario_id NOT IN (SELECT usuario_id FROM atividade WHERE dia = ?)', [hj, hj])) { const n = await sequencia(x.uid); if (n >= 2) await mandar('sequencia', x.uid, hj, { dias: n }, { link: '/app/simulados', botao: 'Manter sequência', icone: 'fogo' }); } });
   } finally { rodando = false; }
 }

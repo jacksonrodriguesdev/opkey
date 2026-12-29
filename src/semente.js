@@ -30,5 +30,12 @@ module.exports = async c => {
       await c.query('INSERT INTO licoes (modulo_id, titulo, texto, minutos, livre, ordem) VALUES ?', [m.licoes.map((l, x) => [n.insertId, l.titulo, l.texto, l.minutos, l.livre ? 1 : 0, x])]);
     }
   }
+  // Áreas novas, assuntos e questões de fim de aula
+  if (!await feito('treino')) {
+    const T = require('./treino'), COL = 'INSERT INTO questoes (area, assunto, enunciado, alternativas, correta, explicacao, licao_id) VALUES ?', f = (q, l) => [q.area, q.assunto, q.enunciado, q.alternativas, q.correta, q.explicacao, l];
+    for (const [i, q] of require('./questoes.json').entries()) await c.execute("UPDATE questoes SET assunto = ? WHERE enunciado = ? AND assunto = ''", [T.ASSUNTOS[i], q[1]]);
+    await c.query(COL, [T.novas().map(q => f(q, null))]);
+    for (const [t, qs] of T.aulas()) { const [l] = await c.execute('SELECT id FROM licoes WHERE titulo = ? ORDER BY id LIMIT 1', [t]); if (l.length) await c.query(COL, [qs.map(q => f(q, l[0].id))]); }
+  }
   for (const [k, a] of Object.entries(require('./automacoes').LISTA)) await c.execute('INSERT IGNORE INTO automacoes (chave, titulo, texto) VALUES (?, ?, ?)', [k, a.titulo, a.texto]);
 };

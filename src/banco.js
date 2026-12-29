@@ -40,11 +40,11 @@ async function iniciar() {
     for (const t of require('./tabelas')) await c.query(t);
     const tem = new Set((await c.query('SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()'))[0].map(x => x.t + '.' + x.c));
     for (const [t, col, def] of require('./tabelas').colunas) if (!tem.has(t + '.' + col)) await c.query(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
-    await require('./semente')(c);
     if (!(await c.query('SELECT COUNT(*) n FROM questoes'))[0][0].n) {
       const qs = require('./questoes.json');
       await c.query('INSERT INTO questoes (area, enunciado, alternativas, correta, explicacao) VALUES ?', [qs.map(x => [x[0], x[1], JSON.stringify(x[2]), x[3], x[4]])]);
     }
+    await require('./semente')(c);
     if (!(await c.query('SELECT COUNT(*) n FROM usuarios WHERE admin = 1'))[0][0].n) {
       const em = (env.ADMIN_EMAIL || '').trim().toLowerCase(), s = env.ADMIN_SENHA || '';
       if (!em || s.length < 10) console.warn('Opkey: sem acesso de dono. Defina ADMIN_EMAIL e ADMIN_SENHA (10 caracteres ou mais) e reinicie.');

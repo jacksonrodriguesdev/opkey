@@ -1,8 +1,9 @@
 const db = require('./banco');
 const { ajustes, ts, sql, e } = require('./util');
 const env = process.env;
-const TIPOS = { rapido: ['Simulado rápido', 10], materia: ['Simulado por matéria', 10], completo: ['Simulado completo de Humanas', 45] };
-const AREAS = ['História', 'Geografia', 'Filosofia', 'Sociologia'];
+const TIPOS = { rapido: ['Simulado rápido', 10], materia: ['Simulado por matéria', 10], completo: ['Simulado completo de Humanas', 45], enem: ['Simulado ENEM, todas as áreas', 40], fracos: ['Treino dos pontos fracos', 10] };
+const GRUPOS = { Humanas: ['História', 'Geografia', 'Filosofia', 'Sociologia'], Linguagens: ['Linguagens'], Natureza: ['Biologia', 'Física', 'Química'], 'Matemática': ['Matemática'] };
+const AREAS = Object.values(GRUPOS).flat();
 const TEMAS = ['Desafios para combater a desinformação nas redes sociais no Brasil', 'Caminhos para ampliar o acesso à leitura entre jovens brasileiros', 'O turismo sustentável como ferramenta de desenvolvimento regional no Brasil', 'Impactos do uso excessivo de telas na aprendizagem', 'Desafios da mobilidade urbana nas cidades brasileiras', 'A preservação do patrimônio histórico e a identidade nacional'];
 const COMPS = ['Norma-padrão', 'Tema e repertório', 'Argumentação', 'Coesão', 'Proposta de intervenção'];
 
@@ -43,10 +44,10 @@ async function conquistas(uid) {
   const d = await db.valor('SELECT COUNT(*) FROM atividade WHERE usuario_id = ?', [uid]);
   return [['Primeiro simulado', 'Termine um simulado', s.n >= 1], ['Mira certa', 'Acerte 80% em um simulado', Number(s.m) >= .8], ['Cem questões', 'Responda 100 questões', qs >= 100], ['Primeira redação', 'Envie uma redação', r >= 1], ['Uma semana', 'Estude 7 dias seguidos', await sequencia(uid) >= 7], ['Constância', 'Estude em 30 dias diferentes', d >= 30]];
 }
-const desempenho = async uid => (await db.todos("SELECT q.area, COUNT(*) total, SUM(i.resposta <=> q.correta) certas FROM itens i JOIN questoes q ON q.id = i.questao_id JOIN simulados s ON s.id = i.simulado_id WHERE s.usuario_id = ? AND s.fim IS NOT NULL GROUP BY q.area ORDER BY FIELD(q.area, 'História', 'Geografia', 'Filosofia', 'Sociologia')", [uid])).map(x => ({ ...x, certas: Number(x.certas) }));
+const desempenho = async uid => (await db.todos("SELECT q.area, COUNT(*) total, SUM(i.resposta <=> q.correta) certas FROM itens i JOIN questoes q ON q.id = i.questao_id JOIN simulados s ON s.id = i.simulado_id WHERE s.usuario_id = ? AND s.fim IS NOT NULL GROUP BY q.area", [uid])).sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area)).map(x => ({ ...x, certas: Number(x.certas) }));
 async function finalizar(s, c = db) { // corrige no servidor; o fim nunca passa do limite
   await c.q('UPDATE simulados SET fim = LEAST(NOW(), inicio + INTERVAL limite SECOND), acertos = (SELECT COUNT(*) FROM itens i JOIN questoes q ON q.id = i.questao_id WHERE i.simulado_id = simulados.id AND i.resposta = q.correta) WHERE id = ? AND fim IS NULL', [s.id]);
-  if (await c.valor('SELECT COUNT(*) FROM itens WHERE simulado_id = ? AND resposta IS NOT NULL', [s.id]) > 0) { await c.q('INSERT IGNORE INTO atividade (usuario_id, dia) VALUES (?, CURDATE())', [s.usuario_id]); await cumprir(s.usuario_id, 'simulado', c); }
+  if (await c.valor('SELECT COUNT(*) FROM itens WHERE simulado_id = ? AND resposta IS NOT NULL', [s.id]) > 0) { await c.q('INSERT IGNORE INTO atividade (usuario_id, dia) VALUES (?, CURDATE())', [s.usuario_id]); await cumprir(s.usuario_id, 'simulado', c); await require('./estudo').errou(s.usuario_id, (await c.todos('SELECT i.questao_id id FROM itens i JOIN questoes q ON q.id = i.questao_id WHERE i.simulado_id = ? AND i.resposta IS NOT NULL AND i.resposta <> q.correta', [s.id])).map(x => x.id), c); }
 }
 const restante = s => Math.max(0, Math.round((ts(s.inicio) + s.limite * 1000 - Date.now()) / 1000));
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
@@ -68,4 +69,4 @@ async function cupom(cod, para) {
   return k;
 }
 const desconto = (v, k) => !k ? v : Math.max(0, Math.round((k.tipo === 'pct' ? v * (1 - k.valor / 100) : v - k.valor) * 100) / 100);
-module.exports = { TIPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, desconto };
+module.exports = { TIPOS, GRUPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, desconto };

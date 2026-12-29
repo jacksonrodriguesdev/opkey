@@ -5,7 +5,7 @@ const email = require('./email');
 const CATEGORIAS = {
   estudo: ['Estudo e metas', 'Lembretes, sequência, tarefas e resumo da semana'],
   aulas: ['Aulas ao vivo', 'Aulas marcadas e avisos antes de começar'],
-  redacao: ['Redação e dúvidas', 'Devolutivas e respostas às suas perguntas'],
+  redacao: ['Redação, atividades e dúvidas', 'Devolutivas, atividades novas e respostas às suas perguntas'],
   suporte: ['Suporte e pedidos', 'Respostas de chamados e andamento dos serviços'],
   novidades: ['Novidades e ofertas', 'Cursos novos, cupons e comunicados'],
   pagamentos: ['Pagamentos', 'Assinatura e cobranças. Sempre ativo'],
