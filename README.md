@@ -7,7 +7,7 @@ Cada envio para a branch `main` faz a Hostinger publicar de novo.
 ## Estrutura
 
 - `server.js`: liga o site e a plataforma
-- `src/`: a plataforma. `aluno`, `cursos`, `apoio` e `tutor` são o painel do aluno; `equipe` é o painel de mentores e atendimento; `admin` é a gestão; `notificar`, `email` e `automacoes` cuidam dos avisos
+- `src/`: a plataforma. `aluno`, `estudar`, `cursos`, `apoio` e `tutor` são o painel do aluno; `estudo` cuida da revisão, do tempo e dos pontos fracos; `equipe` é o painel de mentores e atendimento; `admin` é a gestão; `notificar`, `email` e `automacoes` cuidam dos avisos
 - `assets/`: estilo e script da plataforma (`/app`)
 - `index.html`, `site.css`, `site.js`, `guias/`, `servicos/`, `planos/`, `rs/`, `tcc-nas-faculdades/`: site público
 
@@ -22,7 +22,7 @@ Na primeira vez que liga, o aplicativo cria as tabelas, as questões e o acesso 
 ## Ligações
 
 - E-mails: Resend. Webhook em `/app/webhook/resend`
-- Pagamentos: Mercado Pago. Webhook em `/app/webhook`, com os eventos de assinaturas e pagamentos
+- Pagamentos: Mercado Pago. mensalidade no cartão, planos por período (Pix, cartão, boleto), cursos avulsos e serviços. Webhook em `/app/webhook`, com os eventos de pagamentos e de planos e assinaturas. O passo a passo fica em Gestão > Mercado Pago
 - Tutor: Anthropic. Sem a chave, a página avisa que abre em breve
 
 ## Rodar no computador
