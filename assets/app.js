@@ -23,11 +23,20 @@
   }
   function abre() { return pega().then(function (j) { conta(j.naoLidas); desenha(j); G.hidden = false; }).catch(function () { location.href = '/app/notificacoes'; }); }
   function torrada(x) { var t = el('div', 'torrada'), d = el('div'); d.appendChild(el('b', '', x.titulo)); d.appendChild(el('p', '', x.texto)); if (x.link) { var a = el('a', '', x.botao || 'Abrir'); a.href = '/app/notificacoes-abrir?id=' + x.id; d.appendChild(a); } t.appendChild(d); T.appendChild(t); setTimeout(function () { t.remove(); }, 9000); }
+  // convite de chamada, em qualquer página
+  var cha = null, som = null;
+  function cala() { if (cha) cha.remove(); cha = null; clearInterval(som); }
+  function toca(x) {
+    if (!x) return cala(); if (cha && cha.dataset.id === String(x.id)) return; cala(); cha = el('div', 'convite'); cha.dataset.id = x.id; cha.setAttribute('role', 'alertdialog'); cha.setAttribute('aria-label', 'Chamada recebida');
+    var d = el('div'); d.appendChild(el('b', '', x.nome + ' está chamando')); d.appendChild(el('p', '', x.tipo === 'voz' ? 'Chamada de voz' : 'Chamada de vídeo')); cha.appendChild(d);
+    var n = el('button', 'btn perigo p', 'Recusar'), a = el('a', 'btn p', 'Atender'); n.type = 'button'; n.onclick = function () { enviar('/app/chamada?id=' + x.id, { acao: 'recusar' }); cala(); }; a.href = '/app/chamada?id=' + x.id; var g = el('div', 'acoes'); g.appendChild(n); g.appendChild(a); cha.appendChild(g); D.body.appendChild(cha); a.focus({ preventScroll: true });
+    var bipe = function () { try { var A = window.opkSom = window.opkSom || new (window.AudioContext || window.webkitAudioContext)(); [0, .25].forEach(function (t) { var o = A.createOscillator(), v = A.createGain(); o.frequency.value = 660; v.gain.value = .08; o.connect(v); v.connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .16); }); } catch (e) { /* sem som */ } }; bipe(); som = setInterval(bipe, 2500);
+  }
   if (S) {
     q('a', S).addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); if (G.hidden) abre(); else fecha(); });
     D.addEventListener('click', function (e) { if (!S.contains(e.target)) fecha(); });
-    var ver = function () { if (D.hidden) return; pega().then(function (j) { conta(j.naoLidas); j.novas.slice(0, 3).forEach(torrada); if (j.ultima > +S.dataset.id) S.dataset.id = j.ultima; if (j.novas.length) D.dispatchEvent(new CustomEvent('opkey:novas', { detail: j.novas })); }).catch(function () {}); };
-    setInterval(ver, 20000); D.addEventListener('visibilitychange', ver);
+    var ver = function () { if (D.hidden) return; pega().then(function (j) { conta(j.naoLidas); toca(j.chamada); j.novas.filter(function (x) { return x.link.indexOf('/app/chamada?') < 0; }).slice(0, 3).forEach(torrada); if (j.ultima > +S.dataset.id) S.dataset.id = j.ultima; if (j.novas.length) D.dispatchEvent(new CustomEvent('opkey:novas', { detail: j.novas })); }).catch(function () {}); };
+    setInterval(ver, 10000); D.addEventListener('visibilitychange', ver);
     // chamado, pedido ou tutor aberto: atualiza sozinho quando chega resposta
     var cv = q('[data-conversa]'); if (cv) D.addEventListener('opkey:novas', function (e) { var a = location.pathname + location.search; if (e.detail.some(function (x) { return x.link === a; }) && !(q('textarea') || {}).value) location.reload(); });
   }
@@ -58,17 +67,18 @@
   // vídeo: guarda o ponto em que parou
   var vd = D.getElementById('video');
   if (vd) {
-    var yt = vd.src.indexOf('youtube') > 0, alvo = yt ? 'https://www.youtube-nocookie.com' : 'https://player.vimeo.com', salvo = +vd.dataset.pos, ultimo = 0, manda = function (o) { vd.contentWindow.postMessage(JSON.stringify(o), alvo); };
-    var guarda = function (s, fim) { s = Math.floor(s); if (Math.abs(s - salvo) < 10 && !fim) return; if (Date.now() - ultimo < 9000 && !fim) return; ultimo = Date.now(); salvo = s; enviar(vd.dataset.url, { acao: 'posicao', s: s }).catch(function () {}); };
-    var ouviu = false, vezes = 0, chama = setInterval(function () { if (ouviu || ++vezes > 40) return clearInterval(chama); if (yt) manda({ event: 'listening', id: 1 }); else ['timeupdate', 'pause', 'play', 'ended'].forEach(function (k) { manda({ method: 'addEventListener', value: k }); }); }, 500);
+    var yt = vd.dataset.tipo === 'yt', bn = vd.dataset.tipo === 'bn', alvo = new URL(vd.src).origin, salvo = +vd.dataset.pos, ultimo = 0, manda = function (o) { vd.contentWindow.postMessage(JSON.stringify(o), alvo); };
+    var guarda = function (s, fim) { s = Math.floor(s); if (Math.abs(s - salvo) < 10 && !fim) return; if (Date.now() - ultimo < 9000 && !fim) return; ultimo = Date.now(); salvo = s; if (vd.dataset.url) enviar(vd.dataset.url, { acao: 'posicao', s: s }).catch(function () {}); };
+    var ouve = function () { ['timeupdate', 'pause', 'play', 'ended'].forEach(function (k) { manda(bn ? { context: 'player.js', version: '0.0.11', method: 'addEventListener', value: k, listener: 'opk-' + k } : { method: 'addEventListener', value: k }); }); };
+    var ouviu = false, vezes = 0, chama = setInterval(function () { if (ouviu || ++vezes > 40) return clearInterval(chama); if (yt) manda({ event: 'listening', id: 1 }); else ouve(); }, 500);
     addEventListener('message', function (e) { if (e.source !== vd.contentWindow || e.origin !== alvo) return; var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
-      if (!d || typeof d !== 'object') return; ouviu = true;
+      if (!d || typeof d !== 'object' || (bn && d.context !== 'player.js')) return; ouviu = !bn || d.event !== 'ready'; if (bn) d.data = d.value;
       if (yt) { var i = d.info || {}; if (typeof i.playerState === 'number') { tocando = i.playerState === 1; if (i.playerState === 0) { salvo = -1; guarda(0, true); return; } } if (typeof i.currentTime === 'number' && tocando) guarda(i.currentTime); }
-      else { if (d.event === 'ready') ['timeupdate', 'pause', 'play', 'ended'].forEach(function (k) { manda({ method: 'addEventListener', value: k }); }); if (d.event === 'play') tocando = true; if (d.event === 'pause') tocando = false; if (d.event === 'ended') { tocando = false; guarda(0, true); } if (d.event === 'timeupdate' && d.data) { tocando = true; guarda(d.data.seconds); } } });
+      else { if (d.event === 'ready') ouve(); if (d.event === 'play') tocando = true; if (d.event === 'pause') tocando = false; if (d.event === 'ended') { tocando = false; guarda(0, true); } if (d.event === 'timeupdate' && d.data) { tocando = true; guarda(d.data.seconds); } } });
   }
 
   // volta do pagamento: confere de novo até confirmar
-  if (q('[data-espera]')) { var vz = 0, rel = setInterval(function () { if (D.hidden) return; if (++vz > 20) return clearInterval(rel); fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { if (t.indexOf('data-espera') < 0) location.reload(); }).catch(function () {}); }, 12000); }
+  if (q('[data-espera]')) { var vz = 0, rel = setInterval(function () { if (D.hidden || window.opkEnviando) return; if (++vz > 60) return clearInterval(rel); fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { if (t.indexOf('data-espera') < 0) location.reload(); }).catch(function () {}); }, 12000); }
 
   // simulado: uma questão por vez, com mapa ao lado
   var f = D.getElementById('prova'); if (!f) return;
