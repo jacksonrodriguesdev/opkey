@@ -87,6 +87,7 @@ ${V.bloco('Usar um link', V.form(c, aqui, `<input type="hidden" name="acao" valu
 T['equipe-video'] = async c => {
   let v = await pega(c.id); if (!v) return c.simples('Não encontrado', 'Este vídeo não existe.', 404); const id = v.id, aqui = url(c.p, { id });
   if (c.POST) {
+    if (c.u.papel === 'tutor' && !c.u.admin && v.enviado_por !== c.u.id) { c.aviso('Você só muda os vídeos que enviou.', 'erro'); return c.ir(aqui); }
     if (c.post('acao') === 'apagar') {
       if (v.origem === 'bunny') { const r = ligado() && await bunny('DELETE', '/' + v.guid); if (!r) { c.aviso('Não consegui apagar na hospedagem agora. Tente de novo.', 'erro'); return c.ir(aqui); } }
       await db.q('UPDATE licoes SET video_id = NULL WHERE video_id = ?', [id]); await db.q('UPDATE aulas SET gravacao_id = NULL WHERE gravacao_id = ?', [id]); await db.q('DELETE FROM videos WHERE id = ?', [id]); await auditar(c, 'Apagou vídeo', v.titulo); c.aviso('Vídeo apagado.'); return c.ir(url('equipe-videos'));
@@ -107,11 +108,12 @@ ${V.bloco('Passo a passo', `<ol class="passo-n"><li>Crie uma conta em <a href="h
 // ---------- Aluno ----------
 async function podeVer(u, v) {
   if (V.ehEquipe(u)) return true; if (await db.valor('SELECT COUNT(*) FROM mensagens m JOIN conversas k ON k.id = m.conversa_id WHERE m.video_id = ? AND k.aluno_id = ?', [v.id, u.id])) return true;
-  return await R.temAulas(u) && !!await db.valor('SELECT COUNT(*) FROM aulas WHERE gravacao_id = ?', [v.id]);
+  if (await db.valor('SELECT COUNT(*) FROM grupo_msgs m JOIN grupo_pessoas p ON p.grupo_id = m.grupo_id AND p.usuario_id = ? WHERE m.video_id = ? AND m.apagada = 0', [u.id, v.id]) || await db.valor('SELECT COUNT(*) FROM aulas a JOIN turma_pessoas p ON p.turma_id = a.turma_id AND p.usuario_id = ? WHERE a.gravacao_id = ?', [u.id, v.id])) return true;
+  return await R.temAulas(u) && !!await db.valor('SELECT COUNT(*) FROM aulas WHERE gravacao_id = ? AND turma_id IS NULL', [v.id]);
 }
 T.gravacoes = async c => {
-  const ok = await R.temAulas(c.u), tot = await db.valor('SELECT COUNT(*) FROM aulas WHERE gravacao_id IS NOT NULL'), l = await db.todos(`SELECT a.*, v.duracao vd, p.posicao FROM aulas a JOIN videos v ON v.id = a.gravacao_id LEFT JOIN video_pos p ON p.video_id = v.id AND p.usuario_id = ? ORDER BY a.inicio DESC LIMIT 20 OFFSET ${(c.pg - 1) * 20}`, [c.u.id]);
-  c.pagina('Gravações', `${ok || !l.length ? '' : `<div class="bloco trava">${ic('cadeado')}<p>As gravações fazem parte dos planos com aulas ao vivo.</p>${V.btn('Ver planos', url('assinatura'))}</div>`}${V.bloco('', V.lista(l.map(a => V.linha({ i: ok ? 'play' : 'cadeado', ac: V.area(a.area), t: a.titulo, href: ok ? url('video', { id: a.gravacao_id }) : '', s: `Aula de ${dataBr(a.inicio)}${a.vd ? ', ' + tempo(a.vd) : ''}`, d: a.posicao > 15 ? V.selo('azul', 'Parou em ' + tempo(a.posicao)) : '' })), V.vazio('video', 'Nenhuma gravação ainda', 'As aulas ao vivo gravadas pela equipe aparecem aqui.', V.btn('Ver agenda', url('agenda'), { c: 'vazio-b' }))))}${V.paginas(c, tot, 20, c.pg)}`, { sub: 'Perdeu a aula ao vivo? Assista quando quiser.' });
+  const ok = await R.temAulas(c.u), W = `(a.turma_id IS NULL OR ${R.NA_TURMA('a.turma_id', '?')})`, tot = await db.valor(`SELECT COUNT(*) FROM aulas a WHERE a.gravacao_id IS NOT NULL AND ${W}`, [c.u.id]), l = await db.todos(`SELECT a.*, v.duracao vd, p.posicao FROM aulas a JOIN videos v ON v.id = a.gravacao_id LEFT JOIN video_pos p ON p.video_id = v.id AND p.usuario_id = ? WHERE ${W} ORDER BY a.inicio DESC LIMIT 20 OFFSET ${(c.pg - 1) * 20}`, [c.u.id, c.u.id]);
+  c.pagina('Gravações', `${ok || !l.some(a => !a.turma_id) ? '' : `<div class="bloco trava">${ic('cadeado')}<p>As gravações fazem parte dos planos com aulas ao vivo.</p>${V.btn('Ver planos', url('assinatura'))}</div>`}${V.bloco('', V.lista(l.map(a => V.linha({ i: ok || a.turma_id ? 'play' : 'cadeado', ac: V.area(a.area), t: a.titulo, href: ok || a.turma_id ? url('video', { id: a.gravacao_id }) : '', s: `Aula de ${dataBr(a.inicio)}${a.vd ? ', ' + tempo(a.vd) : ''}`, d: a.posicao > 15 ? V.selo('azul', 'Parou em ' + tempo(a.posicao)) : '' })), V.vazio('video', 'Nenhuma gravação ainda', 'As aulas ao vivo gravadas pela equipe aparecem aqui.', V.btn('Ver agenda', url('agenda'), { c: 'vazio-b' }))))}${V.paginas(c, tot, 20, c.pg)}`, { sub: 'Perdeu a aula ao vivo? Assista quando quiser.' });
 };
 T.video = async c => {
   const v = await pega(c.id); if (!v || !await podeVer(c.u, v)) return c.simples('Vídeo indisponível', 'Ele não existe ou não faz parte do seu plano.', 404); const aqui = url('video', { id: v.id });

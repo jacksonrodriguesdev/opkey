@@ -21,13 +21,14 @@ r.get('/saude', async (req, res) => {
   const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY', 'BUNNY_LIBRARY_ID', 'BUNNY_API_KEY', 'BUNNY_TOKEN_KEY'].filter(k => !process.env[k]);
   res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || undefined, variaveis_vazias: f });
 });
-const fora = V.fora;
+const fora = V.fora, ME = require('./regras').meus;
+const GR = '(SELECT COUNT(*) FROM grupo_pessoas gp WHERE gp.usuario_id = ? AND gp.silencio = 0 AND EXISTS (SELECT 1 FROM grupo_msgs gm WHERE gm.grupo_id = gp.grupo_id AND gm.id > gp.leu AND gm.apagada = 0 AND NOT gm.autor_id <=> gp.usuario_id))';
 r.use(async (req, res, next) => { if (await db.preparar()) return next(); res.status(503).send(fora('Em preparação', '<p>A área do aluno da Opkey está sendo preparada e abre em breve.</p><p><a class="btn" href="/">Voltar</a></p>')); });
 r.use((req, res, next) => { require('./automacoes').ciclo(); next(); });
 r.post('/webhook', (q, s) => require('./mp').webhook(q, s));
 r.post('/webhook/resend', express.raw({ type: () => true, limit: '200kb' }), async (q, s) => { const b = Buffer.isBuffer(q.body) ? q.body.toString() : ''; if (!mail.webhookOk(b, q.headers)) return s.status(401).end(); try { await mail.evento(JSON.parse(b)); } catch (x) { console.error('Opkey: aviso do Resend: ' + x.message); } s.json({ ok: true }); });
 r.post('/webhook/descadastro', async (q, s) => { const { u, c, t } = q.query; if (!await mail.baixaOk(String(u || ''), String(t || ''))) return s.status(400).end(); await require('./conta').baixa(Number(u), String(c)); s.end(); });
-r.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 300 }));
+r.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 3000 }));
 
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x.length === 2));
 const OP = { httpOnly: true, sameSite: 'lax', secure: HTTPS, path: '/' };
@@ -42,6 +43,7 @@ r.use(async (req, res, next) => {
   c.sid = /^[a-f0-9]{64}$/.test(ck.opk_sessao || '') ? db.sha(ck.opk_sessao) : null;
   c.u = c.sid ? await db.um('SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.id = ? AND s.expira > NOW()', [c.sid]) : null;
   c.tema = ck.opk_tema === 'escuro' ? 'escuro' : 'claro'; c.pg = Math.max(1, Number.parseInt(c.q.pg, 10) || 1);
+  c.convite = /^[a-f0-9]{16,40}$/.test(ck.opk_convite || '') ? ck.opk_convite : ''; c.guardar = v => v ? res.cookie('opk_convite', v, { ...OP, maxAge: 2 * 864e5 }) : res.clearCookie('opk_convite', OP); c.depois = () => c.convite ? url('convite', { c: c.convite }) : '';
   c.av = null; if (ck.opk_aviso) { try { c.av = JSON.parse(Buffer.from(ck.opk_aviso, 'base64url').toString()); } catch { /* ignora */ } if (!Array.isArray(c.av)) c.av = null; }
   c.aviso = (t, k = 'ok') => { c.novo = [t, k]; };
   c.ir = u => { if (c.novo) res.cookie('opk_aviso', Buffer.from(JSON.stringify(c.novo)).toString('base64url'), OP); res.redirect(303, u); };
@@ -50,8 +52,8 @@ r.use(async (req, res, next) => {
   c.simples = (t, x, st = 200) => c.fora(t, `<p>${e(x)}</p><p><a class="btn" href="/app/">Voltar</a></p>`, st);
   c.pagina = async (t, h, o = {}) => {
     const n = await db.um('SELECT COALESCE(SUM(lida IS NULL), 0) n, COALESCE(MAX(id), 0) m FROM notificacoes WHERE usuario_id = ?', [c.u.id]); c.sino = Number(n.n); c.ultima = n.m;
-    if (V.amb(c.p) === 'aluno') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM revisoes WHERE usuario_id = ? AND proxima <= CURDATE()) revisoes, (SELECT COUNT(*) FROM atividades a LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 AND (a.prazo IS NULL OR a.prazo >= CURDATE()) AND (e.id IS NULL OR e.status = 'refazer') AND (a.acesso = 'gratis' OR ?)) atividades, (SELECT COUNT(*) FROM conversas k WHERE k.aluno_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.aluno_leu AND m.autor_id = k.mentor_id)) conversas", [c.u.id, c.u.id, require('./regras').pago(c.u) ? 1 : 0, c.u.id]);
-    if (V.amb(c.p) === 'equipe') c.contas = await db.um("SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL) duvidas, (SELECT COUNT(*) FROM entregas WHERE status = 'recebida') entregas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos, (SELECT COUNT(*) FROM conversas k WHERE k.mentor_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.mentor_leu AND m.autor_id = k.aluno_id)) conversas", [c.u.id]);
+    if (V.amb(c.p) === 'aluno') c.contas = await db.um(`SELECT (SELECT COUNT(*) FROM revisoes WHERE usuario_id = ? AND proxima <= CURDATE()) revisoes, (SELECT COUNT(*) FROM atividades a LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 AND (a.prazo IS NULL OR a.prazo >= CURDATE()) AND (e.id IS NULL OR e.status = 'refazer') AND IF(a.turma_id IS NULL, a.acesso = 'gratis' OR ?, EXISTS (SELECT 1 FROM turma_pessoas tp WHERE tp.turma_id = a.turma_id AND tp.usuario_id = ?))) atividades, (SELECT COUNT(*) FROM conversas k WHERE k.aluno_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.aluno_leu AND m.autor_id = k.mentor_id)) + ${GR} conversas`, [c.u.id, c.u.id, require('./regras').pago(c.u) ? 1 : 0, c.u.id, c.u.id, c.u.id]);
+    if (V.amb(c.p) === 'equipe') c.contas = await db.um(`SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL${ME(c.u, 'usuario_id')}) duvidas, (SELECT COUNT(*) FROM entregas WHERE status = 'recebida'${ME(c.u, 'usuario_id')}) entregas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos, (SELECT COUNT(*) FROM conversas k WHERE k.mentor_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.mentor_leu AND m.autor_id = k.aluno_id)) + ${GR} conversas`, [c.u.id, c.u.id]);
     res.send(V.casca(c, t, h, o));
   };
   c.entrar = async (u, limparOutras) => {
@@ -68,8 +70,8 @@ r.use(async (req, res, next) => {
   next();
 });
 const R = {};
-for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
-const conta = require('./conta').rotas;
+for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+const conta = { ...require('./conta').rotas, convite: require('./turmas').pecas.convite };
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {
   const c = req.c, p = c.p;

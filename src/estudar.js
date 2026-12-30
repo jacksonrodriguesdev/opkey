@@ -4,7 +4,7 @@ const { e, nl, url, dataBr } = require('./util');
 const R = require('./regras');
 const V = require('./ui');
 const S = require('./estudo');
-const { equipe } = require('./notificar');
+const { notificar, equipe } = require('./notificar');
 const arquivos = require('./arquivos');
 const { ic } = V, T = {};
 
@@ -23,21 +23,21 @@ T.revisao = async c => {
 };
 
 // ---------- Atividades ----------
-const podeVer = (u, a) => a.acesso === 'gratis' || R.pago(u);
+const podeVer = (u, a) => a.turma_id ? !!a.minha || V.ehEquipe(u) : a.acesso === 'gratis' || R.pago(u);
 const situ = a => a.status ? `${a.nota !== null ? `<b>${String(Number(a.nota)).replace('.', ',')}</b>` : ''}${V.selo(a.status)}` : a.prazo && a.prazo < R.dia(0) ? V.selo('cinza', 'Prazo encerrado') : V.selo('sol', 'Para fazer');
 T.atividades = async c => {
-  const l = await db.todos('SELECT a.*, e.status, e.nota FROM atividades a LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 ORDER BY e.id IS NOT NULL, a.prazo IS NULL, a.prazo, a.id DESC LIMIT 100', [c.u.id]), ab = l.filter(a => !a.status || a.status === 'refazer'), f = l.filter(a => a.status && a.status !== 'refazer');
-  const m = a => V.linha({ i: 'nota', ac: V.area(a.area), t: a.titulo, href: podeVer(c.u, a) ? url('atividade', { id: a.id }) : url('assinatura'), s: `${e(a.area)}${a.prazo ? `, entrega até ${dataBr(a.prazo)}` : ''}`, d: podeVer(c.u, a) ? situ(a) : V.selo('sol', 'Assinantes') });
+  const l = await db.todos('SELECT a.*, e.status, e.nota, t.nome turma, a.turma_id minha FROM atividades a LEFT JOIN turmas t ON t.id = a.turma_id LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 AND (a.turma_id IS NULL OR ' + R.NA_TURMA('a.turma_id', '?') + ') ORDER BY e.id IS NOT NULL, a.prazo IS NULL, a.prazo, a.id DESC LIMIT 100', [c.u.id, c.u.id]), ab = l.filter(a => !a.status || a.status === 'refazer'), f = l.filter(a => a.status && a.status !== 'refazer');
+  const m = a => V.linha({ i: 'nota', ac: V.area(a.area), t: a.titulo, href: podeVer(c.u, a) ? url('atividade', { id: a.id }) : url('assinatura'), s: `${a.turma ? `Turma ${e(a.turma)}, ` : ''}${e(a.area)}${a.prazo ? `, entrega até ${dataBr(a.prazo)}` : ''}`, d: podeVer(c.u, a) ? situ(a) : V.selo('sol', 'Assinantes') });
   c.pagina('Atividades', V.bloco('Para fazer', V.lista(ab.map(m), V.vazio('nota', 'Nenhuma atividade aberta', 'Quando a equipe publicar uma atividade, você recebe um aviso.'))) + (f.length ? V.bloco('Entregues', V.lista(f.map(m))) : ''), { sub: 'Exercícios e trabalhos avaliados pela equipe.' });
 };
 T.atividade = async c => {
-  const id = c.id, u = c.u, a = await db.um('SELECT * FROM atividades WHERE id = ? AND publicada = 1', [id]), aqui = url('atividade', { id }); if (!a) return c.simples('Não encontrada', 'Esta atividade saiu do ar.', 404); if (!podeVer(u, a)) { c.aviso('Esta atividade faz parte da assinatura.', 'erro'); return c.ir(url('assinatura')); }
+  const id = c.id, u = c.u, a = await db.um('SELECT a.*, ' + R.NA_TURMA('a.turma_id', '?') + ' minha FROM atividades a WHERE id = ? AND publicada = 1', [u.id, id]), aqui = url('atividade', { id }); if (!a) return c.simples('Não encontrada', 'Esta atividade saiu do ar.', 404); if (a.turma_id && !podeVer(u, a)) return c.simples('Atividade de uma turma', 'Só quem está na turma pode abrir.', 403); if (!podeVer(u, a)) { c.aviso('Esta atividade faz parte da assinatura.', 'erro'); return c.ir(url('assinatura')); }
   const en = await db.um('SELECT * FROM entregas WHERE atividade_id = ? AND usuario_id = ?', [id, u.id]), fora = a.prazo && a.prazo < R.dia(0), pode = !fora && (!en || en.status !== 'avaliada') || en?.status === 'refazer';
   if (c.POST) {
     if (!pode) { c.aviso(fora ? 'O prazo desta atividade terminou.' : 'Esta atividade já foi avaliada.', 'erro'); return c.ir(aqui); }
     const t = [...c.senha('texto').replace(/\r\n/g, '\n').trim()].slice(0, 15000).join(''), f = await arquivos.guardar(c); if (f.erro || (!t && !f.id && !en?.arquivo_id)) { c.aviso(f.erro || 'Escreva sua resposta ou anexe um arquivo.', 'erro'); return c.ir(aqui); }
     await db.q("INSERT INTO entregas (atividade_id, usuario_id, texto, arquivo_id, criado) VALUES (?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE texto = VALUES(texto), arquivo_id = COALESCE(VALUES(arquivo_id), arquivo_id), status = 'recebida', criado = NOW()", [id, u.id, t, f.id || null]); const e2 = await db.um('SELECT id FROM entregas WHERE atividade_id = ? AND usuario_id = ?', [id, u.id]);
-    await R.marcarDia(u.id); await equipe(['mentor'], { categoria: 'redacao', titulo: 'Atividade entregue', texto: `${u.nome}: ${a.titulo}`, link: url('equipe-entrega', { id: e2.id }), botao: 'Avaliar', icone: 'nota', chave: `entrega:${e2.id}:${Date.now()}` });
+    await R.marcarDia(u.id); const av = { categoria: 'redacao', titulo: 'Atividade entregue', texto: `${u.nome}: ${a.titulo}`, link: url('equipe-entrega', { id: e2.id }), botao: 'Avaliar', icone: 'nota', chave: `entrega:${e2.id}:${Date.now()}` }; if (a.turma_id) { const eq = await db.todos("SELECT u.id FROM turma_pessoas p JOIN usuarios u ON u.id = p.usuario_id WHERE p.turma_id = ? AND (u.admin = 1 OR u.papel IN ('mentor', 'tutor'))", [a.turma_id]); if (eq.length) for (const x of eq) await notificar(x.id, { canais: ['painel'], ...av }); else await equipe(['mentor'], av); } else await equipe(['mentor'], av);
     c.aviso('Atividade entregue. Você recebe um aviso quando for avaliada.'); return c.ir(aqui);
   }
   const anx = async x => { const f = x && await db.um('SELECT * FROM arquivos WHERE id = ?', [x]); return f ? `<a class="anexo" href="${url('arquivo', { id: f.id })}">${ic('anexo')}${e(f.nome)} (${arquivos.tam(f.tamanho)})</a>` : ''; };

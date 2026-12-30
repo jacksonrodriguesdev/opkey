@@ -8,7 +8,7 @@ const V = require('./ui');
 const { equipe, CATEGORIAS } = require('./notificar');
 const { mandar } = require('./automacoes');
 const T = {};
-const dentro = c => { if (c.u) c.ir('/app/'); return !!c.u; };
+const dentro = c => { if (c.u) c.ir(c.depois() || '/app/'); return !!c.u; };
 const SENHA = 'A senha precisa ter 8 caracteres ou mais.';
 
 T.sair = async c => { if (c.POST) await c.sair(); c.ir('/'); };
@@ -22,15 +22,15 @@ T.entrar = async c => {
     if (await bloqueado('login:' + em, 8, 15) || await bloqueado('login-rede:' + rede, 300, 15)) c.aviso('Muitas tentativas. Aguarde 15 minutos ou redefina a senha.', 'erro');
     else {
       const u = await db.um('SELECT * FROM usuarios WHERE email = ?', [em]);
-      if (await confere(c.senha('senha').slice(0, 300), u?.senha)) { await c.entrar(u); await db.q('DELETE FROM tentativas WHERE chave = ?', [db.sha('login:' + em)]); return c.ir('/app/'); }
+      if (await confere(c.senha('senha').slice(0, 300), u?.senha)) { await c.entrar(u); await db.q('DELETE FROM tentativas WHERE chave = ?', [db.sha('login:' + em)]); return c.ir(c.depois() || '/app/'); }
       await tentativa('login:' + em); await tentativa('login-rede:' + rede); c.aviso('E-mail ou senha incorretos.', 'erro');
     }
   }
   c.fora('Entrar', `<form method="post">${c.campo}<label>E-mail<input type="email" name="email" value="${e(em)}" required autocomplete="email"></label><label>Senha<input type="password" name="senha" required autocomplete="current-password"></label><button class="btn">Entrar</button></form><p><a href="${url('esqueci')}">Esqueci minha senha</a></p><p>Ainda não tem conta? <a href="${url('cadastro')}">Criar conta grátis</a></p>`);
 };
 T.cadastro = async c => {
-  if (dentro(c)) return;
-  const n = c.post('nome', 80), em = c.post('email', 200).toLowerCase();
+  if (dentro(c)) return; const cv = c.convite && await db.um('SELECT nome, email FROM convites WHERE token = ? AND usado IS NULL', [c.convite]);
+  const n = c.post('nome', 80) || cv?.nome || '', em = c.post('email', 200).toLowerCase() || cv?.email || '';
   if (c.POST) {
     const s = c.senha('senha'); let er = '';
     if (await bloqueado('cad:' + c.req.ip, 60, 60)) er = 'Muitos cadastros seguidos. Tente mais tarde.';
@@ -41,7 +41,7 @@ T.cadastro = async c => {
     else if (!c.b.aceite) er = 'Leia e aceite os termos para continuar.';
     else {
       await tentativa('cad:' + c.req.ip);
-      try { const r = await db.q('INSERT INTO usuarios (nome, email, senha, aceite, criado) VALUES (?, ?, ?, NOW(), NOW())', [n, em, await hashSenha(s)]); await c.entrar({ id: r.insertId }); await mandar('boas_vindas', r.insertId, 'unica', {}, { link: '/app/painel', botao: 'Começar agora', icone: 'presente' }); await equipe([], { categoria: 'novidades', titulo: 'Novo aluno: ' + n, texto: 'Acabou de criar a conta grátis.', link: url('admin-aluno', { id: r.insertId }), icone: 'usuarios' }); c.aviso('Conta criada. Comece com um simulado rápido de 10 questões.'); return c.ir(url('painel')); }
+      try { const r = await db.q('INSERT INTO usuarios (nome, email, senha, aceite, criado) VALUES (?, ?, ?, NOW(), NOW())', [n, em, await hashSenha(s)]); await c.entrar({ id: r.insertId }); await mandar('boas_vindas', r.insertId, 'unica', {}, { link: '/app/painel', botao: 'Começar agora', icone: 'presente' }); await equipe([], { categoria: 'novidades', titulo: 'Novo aluno: ' + n, texto: 'Acabou de criar a conta grátis.', link: url('admin-aluno', { id: r.insertId }), icone: 'usuarios' }); if (c.depois()) return c.ir(c.depois()); c.aviso('Conta criada. Comece com um simulado rápido de 10 questões.'); return c.ir(url('painel')); }
       catch (x) { if (x.code !== 'ER_DUP_ENTRY') throw x; er = 'Já existe uma conta com esse e-mail. Entre ou redefina a senha.'; }
     }
     c.aviso(er, 'erro');
@@ -86,6 +86,6 @@ T.descadastro = async c => {
 T.certificado = async c => {
   const x = await db.um('SELECT * FROM certificados WHERE codigo = ? AND revogado IS NULL', [String(c.q.c || '').toUpperCase().slice(0, 20)]);
   if (!x) return c.simples('Certificado não encontrado', 'Confira o código e tente de novo.', 404);
-  c.fora('Certificado de conclusão', `<p>A Opkey certifica que</p><p class="nome-c">${e(x.nome)}</p><p>concluiu o curso livre online</p><h2>${e(x.titulo)}</h2><p>com carga horária estimada de ${Math.max(1, Math.round(x.minutos / 60))} ${Math.round(x.minutos / 60) > 1 ? 'horas' : 'hora'}, em ${dataBr(x.emitido)}.</p>${V.chave(100, 'Curso concluído', 30)}<p class="mini">Código ${e(x.codigo)}. Confira em ${e(site().replace(/^https?:\/\//, ''))}/app/certificado?c=${e(x.codigo)}<br>Curso livre, sem equivalência a curso técnico ou de graduação.</p><p class="nao-imprime"><button class="btn" type="button" data-imprimir>${V.ic('imprimir')}Imprimir ou salvar em PDF</button></p><script src="/app/app.js?v=11"></script>`, 200, { c: 'cert', tema: 'claro' });
+  c.fora('Certificado de conclusão', `<p>A Opkey certifica que</p><p class="nome-c">${e(x.nome)}</p><p>concluiu o curso livre online</p><h2>${e(x.titulo)}</h2><p>com carga horária estimada de ${Math.max(1, Math.round(x.minutos / 60))} ${Math.round(x.minutos / 60) > 1 ? 'horas' : 'hora'}, em ${dataBr(x.emitido)}.</p>${V.chave(100, 'Curso concluído', 30)}<p class="mini">Código ${e(x.codigo)}. Confira em ${e(site().replace(/^https?:\/\//, ''))}/app/certificado?c=${e(x.codigo)}<br>Curso livre, sem equivalência a curso técnico ou de graduação.</p><p class="nao-imprime"><button class="btn" type="button" data-imprimir>${V.ic('imprimir')}Imprimir ou salvar em PDF</button></p><script src="/app/app.js?v=${V.VERSAO}"></script>`, 200, { c: 'cert', tema: 'claro' });
 };
 module.exports = { rotas: T, baixa };
