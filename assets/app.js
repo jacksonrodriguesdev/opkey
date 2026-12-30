@@ -41,6 +41,22 @@
     // chamado, pedido ou tutor aberto: atualiza sozinho quando chega resposta
     var cv = q('[data-conversa]'); if (cv) D.addEventListener('opkey:novas', function (e) { var a = location.pathname + location.search; if (e.detail.some(function (x) { return x.link === a; }) && !(q('textarea') || {}).value) location.reload(); });
   }
+  // aplicativo no celular e avisos com a Opkey fechada
+  var N = navigator, pushOk = 'serviceWorker' in N && 'PushManager' in window && 'Notification' in window, AP = q('[data-aparelho]'), inst = null, sw = 'serviceWorker' in N && S ? N.serviceWorker.register('/app/sw.js').catch(function () { return null; }) : null;
+  function bin(s) { s = atob(s.replace(/-/g, '+').replace(/_/g, '/')); var b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function guardaAp(x) { var k = x.toJSON().keys; return enviar('/app/aparelho', { endereco: x.endpoint, p256dh: k.p256dh, auth: k.auth }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.erro); try { sessionStorage.opkAp = csrf; } catch (e) { /* sem memória */ } }); }); }
+  if (sw && pushOk && Notification.permission === 'granted') sw.then(function (r) { return r && r.pushManager.getSubscription(); }).then(function (x) { var ja; try { ja = sessionStorage.opkAp === csrf; } catch (e) { /* sem memória */ } if (x && !ja) return guardaAp(x); }).catch(function () {});
+  if (AP) {
+    var at = q('[data-ap-t]', AP), ab2 = function (n) { return q('[data-ap="' + n + '"]', AP); }, est = function () {
+      var app = matchMedia('(display-mode: standalone)').matches || N.standalone, ios = /iPhone|iPad/.test(N.userAgent) || (N.platform === 'MacIntel' && N.maxTouchPoints > 1);
+      if (!pushOk || !sw) { at.textContent = ios && !app ? 'No iPhone: abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra a Opkey pelo ícone e volte aqui.' : 'Este navegador não recebe avisos. Tente pelo Chrome.'; return; }
+      sw.then(function (r) { if (!r) throw 0; return r.pushManager.getSubscription(); }).then(function (x) { var lig = !!x && Notification.permission === 'granted'; ab2('ligar').hidden = lig || Notification.permission === 'denied'; ab2('teste').hidden = ab2('tirar').hidden = !lig; at.textContent = Notification.permission === 'denied' ? 'Os avisos estão bloqueados. Libere as notificações da Opkey nas configurações do navegador.' : lig ? 'Avisos ligados neste aparelho.' : ''; }).catch(function () { at.textContent = 'Não consegui verificar os avisos aqui.'; });
+    };
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); inst = e; ab2('instalar').hidden = false; }); ab2('instalar').onclick = function () { if (inst) inst.prompt(); inst = null; ab2('instalar').hidden = true; };
+    ab2('ligar').onclick = function () { at.textContent = 'Ligando…'; Notification.requestPermission().then(function (p) { if (p !== 'granted') { est(); return; } return Promise.all([sw, fetch('/app/aparelho', { headers: { 'X-Opkey': '1' } }).then(function (r) { return r.json(); })]).then(function (v) { return v[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bin(v[1].chave) }); }).then(guardaAp).then(est); }).catch(function (x) { at.textContent = (x && x.message && !/push|registration/i.test(x.message) ? x.message : 'Não consegui ligar os avisos aqui.') ; }); };
+    ab2('teste').onclick = function () { enviar('/app/aparelho', { acao: 'teste' }).then(function (r) { return r.json(); }).then(function (d) { at.textContent = d.erro || 'Enviado. Deve chegar em alguns segundos.'; }).catch(function () { at.textContent = 'Sem conexão.'; }); };
+    ab2('tirar').onclick = function () { sw.then(function (r) { return r.pushManager.getSubscription(); }).then(function (x) { if (!x) return; return enviar('/app/aparelho', { acao: 'tirar', endereco: x.endpoint }).then(function () { return x.unsubscribe(); }); }).then(est); }; est();
+  }
   var fim = q('[data-fim]'); if (fim) fim.scrollIntoView({ block: 'nearest' });
 
   // redação e anotações
