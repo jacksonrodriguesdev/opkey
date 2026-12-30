@@ -7,6 +7,7 @@
   var tt = q('[data-tema-troca]'); if (tt) tt.addEventListener('click', function () { var n = R.dataset.tema === 'escuro' ? 'claro' : 'escuro'; R.dataset.tema = n; D.cookie = 'opk_tema=' + n + ';path=/;max-age=31536000;samesite=lax'; });
   qa('[data-confirma]').forEach(function (f) { f.addEventListener('submit', function (e) { if (!f.dataset.ok) { e.preventDefault(); f.dataset.ok = 1; var b = q('button', f); b.textContent = f.dataset.confirma; } }); });
   qa('[data-imprimir]').forEach(function (b) { b.addEventListener('click', function () { print(); }); });
+  D.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-copia]'); if (!b) return; var i = b.dataset.copia ? null : q('input', b.parentNode), t = b.dataset.copia || i.value, h = b.innerHTML, fim = function (x) { b.textContent = x; setTimeout(function () { b.innerHTML = h; }, 1800); }, velho = function () { var a = i || el('input'); if (!i) { a.value = t; D.body.appendChild(a); } a.select(); var ok = false; try { ok = D.execCommand('copy'); } catch (e) { /* sem cópia */ } if (!i) a.remove(); fim(ok ? 'Copiado' : 'Copie à mão'); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { fim('Copiado'); }, velho); else velho(); });
   qa('[data-envia]').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
 
   // sino: gaveta, contador e avisos na tela

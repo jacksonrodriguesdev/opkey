@@ -11,7 +11,7 @@
     var pega = function () {
       if (indo || D.hidden) return Promise.resolve(); indo = true;
       return fetch(P.dataset.papo + '&desde=' + ult, { headers: { 'X-Opkey': '1' } }).then(function (r) { if (!r.ok || r.redirected) throw 0; return r.json(); }).then(function (j) {
-        var fim = cx.scrollHeight - cx.scrollTop - cx.clientHeight < 90; if (j.html) { var z = q('[data-m="0"]', L); if (z) z.remove(); L.insertAdjacentHTML('beforeend', j.html); } ult = j.ultimo; lido = j.leu; marca(); on.textContent = base + (j.online ? ', na conversa agora' : ''); if (fim) desce();
+        var fim = cx.scrollHeight - cx.scrollTop - cx.clientHeight < 90; if (j.html) { var z = q('[data-m="0"]', L); if (z) z.remove(); L.insertAdjacentHTML('beforeend', j.html); } (j.apagadas || []).forEach(function (n) { var x = q('.fala[data-m="' + n + '"]', L); if (x) { var p = D.createElement('p'); p.className = 'evento'; p.dataset.m = n; p.textContent = 'Mensagem apagada'; x.replaceWith(p); } }); ult = j.ultimo; lido = j.leu; marca(); on.textContent = base + (j.online ? ', na conversa agora' : ''); if (fim) desce();
       }).catch(function () {}).then(function () { indo = false; });
     };
     desce(); marca(); setInterval(pega, 3000); D.addEventListener('visibilitychange', pega);
