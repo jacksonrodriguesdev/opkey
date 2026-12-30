@@ -24,6 +24,11 @@ Na primeira vez que liga, o aplicativo cria as tabelas, as questões e o acesso 
 - E-mails: Resend. Webhook em `/app/webhook/resend`
 - Vídeos: Bunny Stream, com envio do navegador direto para a hospedagem (`src/video.js`, `assets/envio.js`), ou links do YouTube e do Vimeo. O passo a passo fica em Gestão > Vídeos
 - Turmas, tutores, convites e grupos no chat: `src/turmas.js`. O tutor só enxerga os alunos das turmas dele (`meus` em `src/regras.js`)
+- Pagamentos e liberação de planos: `src/mp.js`. Pagamento e acesso são gravados na mesma transação
+- Verificação em duas etapas e confirmação de e-mail: `src/etapas.js`. Se o dono perder o celular e os códigos de reserva, cadastre `DUAS_ETAPAS_ZERAR` com o e-mail dele, publique e depois apague
+- Avisos no celular: `src/push.js` e `assets/sw.js`. As chaves são criadas sozinhas e ficam no banco
+- Cópia de segurança: `src/copia.js`. Uma por dia em `BACKUP_DIR` (padrão: pasta `opkey-copias` do usuário)
+- Painel de conexões: `src/sistema.js`, em Gestão > Conexões
 - Conversas e chamadas 1 a 1: `src/conversa.js` e `assets/conversa.js`. A chamada é direta entre os navegadores (WebRTC)
 - Pagamentos: Mercado Pago. mensalidade no cartão, planos por período (Pix, cartão, boleto), cursos avulsos e serviços. Webhook em `/app/webhook`, com os eventos de pagamentos e de planos e assinaturas. O passo a passo fica em Gestão > Mercado Pago
 - Tutor: Anthropic. Sem a chave, a página avisa que abre em breve
