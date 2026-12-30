@@ -68,14 +68,18 @@ async function meusCursos(uid, so) {
 // Marca como feita a tarefa de hoje que combina com o que o aluno acabou de fazer
 const cumprir = (uid, tipo, c = db) => c.q('UPDATE tarefas SET feita = NOW() WHERE usuario_id = ? AND dia = CURDATE() AND tipo = ? AND feita IS NULL LIMIT 1', [uid, tipo]);
 const semanaDia = d => ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(d + 'T12:00').getDay()];
-async function cupom(cod, para) {
+// Cada aluno usa um cupom uma vez. "limite" é o total de usos, somando todos.
+async function cupomGasto(id, uid, d = db) {
+  const k = await d.um('SELECT limite FROM cupons WHERE id = ?', [id]), n = await d.um("SELECT COUNT(*) t, COALESCE(SUM(z.u <=> ?), 0) meu FROM (SELECT usuario_id u FROM pedidos WHERE cupom_id = ? AND pago_em IS NOT NULL UNION ALL SELECT usuario_id FROM assinaturas WHERE cupom_id = ? AND (status = 'authorized' OR id IN (SELECT assinatura_id FROM pagamentos WHERE status = 'approved' AND assinatura_id IS NOT NULL)) UNION ALL SELECT usuario_id FROM compras WHERE cupom_id = ? AND status = 'pago') z", [uid || 0, id, id, id]);
+  return Number(n.meu) > 0 || (k?.limite > 0 && Number(n.t) >= k.limite);
+}
+async function cupom(cod, para, uid) {
   const k = cod && await db.um('SELECT * FROM cupons WHERE codigo = ? AND ativo = 1 AND (validade IS NULL OR validade >= CURDATE())', [cod.toUpperCase()]); if (!k || !['tudo', para].includes(k.vale_para)) return null;
-  if (k.limite) { const n = await db.valor("SELECT (SELECT COUNT(*) FROM pedidos WHERE cupom_id = ? AND pago_em IS NOT NULL) + (SELECT COUNT(*) FROM assinaturas WHERE cupom_id = ? AND status = 'authorized') + (SELECT COUNT(*) FROM compras WHERE cupom_id = ? AND status = 'pago')", [k.id, k.id, k.id]); if (Number(n) >= k.limite) return null; }
-  return k;
+  return await cupomGasto(k.id, uid) ? null : k;
 }
 // Preço de um plano por período, com o desconto que a gestão escolheu para cada prazo
 const PERIODOS = [1, 3, 6, 12];
 const descPeriodo = async m => { const n = Number((await ajustes())['desc_' + m] || 0); return n > 0 && n <= 60 ? n : 0; };
 const precoPeriodo = async (v, m) => Math.round(v * m * (100 - await descPeriodo(m))) / 100;
 const desconto = (v, k) => !k ? v : Math.max(0, Math.round((k.tipo === 'pct' ? v * (1 - k.valor / 100) : v - k.valor) * 100) / 100);
-module.exports = { COMPRADO, NA_TURMA, meus, PERIODOS, descPeriodo, precoPeriodo, TIPOS, GRUPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, desconto };
+module.exports = { COMPRADO, NA_TURMA, meus, PERIODOS, descPeriodo, precoPeriodo, TIPOS, GRUPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, cupomGasto, desconto };

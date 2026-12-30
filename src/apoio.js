@@ -81,7 +81,7 @@ T.servico = async c => {
   if (c.POST) {
     const t = c.post('detalhes', 4000); if (s.pede && !s.creditos && t.length < 5) { c.aviso('Conte um pouco do que você precisa.', 'erro'); return c.ir(aqui); }
     if (await bloqueado('ped:' + c.u.id, 10, 60)) { c.aviso('Muitos pedidos seguidos. Aguarde um pouco.', 'erro'); return c.ir(aqui); } await tentativa('ped:' + c.u.id);
-    const cod = c.post('cupom', 30), k = cod && s.preco !== null ? await R.cupom(cod, 'servicos') : null; if (cod && s.preco !== null && !k) { c.aviso('Cupom inválido ou vencido.', 'erro'); return c.ir(aqui); }
+    const cod = c.post('cupom', 30), k = cod && s.preco !== null ? await R.cupom(cod, 'servicos', c.u.id) : null; if (cod && s.preco !== null && !k) { c.aviso('Cupom inválido, vencido ou já usado.', 'erro'); return c.ir(aqui); }
     const f = await arquivos.guardar(c); if (f.erro) { c.aviso(f.erro, 'erro'); return c.ir(aqui); }
     const v = s.preco === null ? null : R.desconto(Number(s.preco), k), id = (await db.q('INSERT INTO pedidos (usuario_id, servico_id, nome, valor, cupom_id, status, detalhes, prazo, creditos, criado, atualizado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())', [c.u.id, s.id, s.nome, v, k?.id || null, v === null ? 'orcamento' : 'aguardando_pagamento', t, s.prazo_dias ? R.dia(s.prazo_dias) : null, s.creditos])).insertId;
     await db.q("INSERT INTO pedido_eventos (pedido_id, usuario_id, tipo, texto, arquivo_id, criado) VALUES (?, ?, 'mensagem', ?, ?, NOW())", [id, c.u.id, t || 'Pedido feito.', f.id || null]);

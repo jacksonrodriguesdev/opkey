@@ -21,7 +21,7 @@ T.curso = async c => {
 };
 T['curso-comprar'] = async c => {
   const k = c.POST && await abrir(c, c.id); if (!k) return c.POST ? undefined : c.ir(url('cursos')); const volta = url('curso', { id: k.id }); if (R.verCurso(c.u, k) || !(k.preco > 0) || !await R.vendaAberta()) return c.ir(volta);
-  const cod = c.post('cupom', 30), cp = cod ? await R.cupom(cod, 'servicos') : null, v = R.desconto(Number(k.preco), cp); if ((cod && !cp) || (v > 0 && v < 1)) { c.aviso('Cupom inválido ou vencido.', 'erro'); return c.ir(volta); }
+  const cod = c.post('cupom', 30), cp = cod ? await R.cupom(cod, 'servicos', c.u.id) : null, v = R.desconto(Number(k.preco), cp); if ((cod && !cp) || (v > 0 && v < 1)) { c.aviso('Cupom inválido, vencido ou já usado.', 'erro'); return c.ir(volta); }
   if (await bloqueado('compra:' + c.u.id, 10, 60)) { c.aviso('Muitas tentativas. Aguarde um pouco.', 'erro'); return c.ir(volta); } await tentativa('compra:' + c.u.id);
   const l = await require('./mp').comprar(c.u, { tipo: 'curso', curso: k.id, nome: 'Curso ' + k.titulo, valor: v, cupom: cp?.id, volta }); if (!l) c.aviso('Não consegui abrir o Mercado Pago agora. Tente de novo em alguns minutos.', 'erro'); c.ir(l || volta);
 };
@@ -84,9 +84,10 @@ T.certificados = async c => {
 };
 T.arquivo = async c => {
   const id = c.id, u = c.u, a = await db.um('SELECT * FROM arquivos WHERE id = ?', [id]); if (!a) return c.res.status(404).end();
-  const cv = await db.um('SELECT k.aluno_id, k.mentor_id, k.relatada FROM mensagens m JOIN conversas k ON k.id = m.conversa_id WHERE m.arquivo_id = ?', [id]); // anexo de conversa é só dos dois
+  const cv = await db.um('SELECT k.aluno_id, k.mentor_id, k.relatada, m.apagada FROM mensagens m JOIN conversas k ON k.id = m.conversa_id WHERE m.arquivo_id = ?', [id]); // anexo de conversa é só dos dois
   const gr = !cv && await db.um('SELECT m.apagada, (SELECT COUNT(*) FROM grupo_pessoas p WHERE p.grupo_id = m.grupo_id AND p.usuario_id = ?) eu FROM grupo_msgs m WHERE m.arquivo_id = ?', [u.id, id]); // e o do grupo, de quem participa
   if (gr) { if (gr.apagada && !u.admin || !(Number(gr.eu) || u.admin)) return c.simples('Arquivo restrito', 'Este arquivo não está disponível para a sua conta.', 403); return arquivos.entregar(c, await arquivos.juntar(id), a.tipo, a.nome); }
+  if (cv?.apagada && !(u.admin && cv.relatada)) return c.simples('Arquivo restrito', 'Este arquivo não está mais disponível.', 403);
   let ok = a.usuario_id === u.id || (cv ? [cv.aluno_id, cv.mentor_id].includes(u.id) || !!(u.admin && cv.relatada) : u.papel === 'tutor' ? !a.usuario_id || !!await db.valor(`SELECT COUNT(*) FROM usuarios u WHERE u.id = ? AND (u.admin = 1 OR u.papel <> 'aluno' OR (1 = 1${R.meus(u, 'u.id')}))`, [a.usuario_id]) : V.ehEquipe(u));
   if (!ok && !cv) { const m = await db.um('SELECT acesso FROM materiais WHERE arquivo_id = ?', [id]); ok = m ? m.acesso === 'gratis' || R.pago(u) || !!await db.valor('SELECT COUNT(*) FROM materiais x JOIN licoes l ON l.id = x.licao_id JOIN modulos o ON o.id = l.modulo_id WHERE ' + R.COMPRADO('o.curso_id') + ' AND x.arquivo_id = ?', [u.id, id]) : !!await db.valor('SELECT COUNT(*) FROM chamado_msgs x JOIN chamados k ON k.id = x.chamado_id WHERE x.arquivo_id = ? AND k.usuario_id = ? AND x.interna = 0', [id, u.id]) || !!await db.valor("SELECT COUNT(*) FROM atividades WHERE arquivo_id = ? AND publicada = 1 AND IF(turma_id IS NULL, acesso = 'gratis' OR ?, " + R.NA_TURMA('atividades.turma_id', '?') + ')', [id, R.pago(u) ? 1 : 0, u.id]) || !!await db.valor('SELECT COUNT(*) FROM pedido_eventos x JOIN pedidos p ON p.id = x.pedido_id WHERE x.arquivo_id = ? AND p.usuario_id = ?', [id, u.id]); }
   if (!ok) return c.simples('Arquivo restrito', 'Este arquivo não está disponível para a sua conta.', 403);

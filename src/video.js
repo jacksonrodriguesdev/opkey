@@ -122,4 +122,4 @@ T.video = async c => {
   c.pagina(a ? a.titulo : v.titulo, `<div class="${V.area(v.area)}">${quadro(v, { pos, aqui })}${a?.descricao ? V.bloco('Sobre a aula', `<p>${e(a.descricao)}</p>`) : ''}</div>`, { sub: a ? `Aula ao vivo de ${dataBr(a.inicio, true)}` : '', volta: a ? [url('gravacoes'), 'Gravações'] : [url('conversas'), 'Mensagens'] });
 };
 module.exports = T;
-Object.defineProperty(T, 'pecas', { value: { ligado, quadro, pega, escolhas, escolhido, linkOk, conferir, tempo }, enumerable: false });
+Object.defineProperty(T, 'pecas', { value: { testar: async () => { const r = await bunny('GET', '?itemsPerPage=1'); return !!r && !r.sumiu; }, ligado, quadro, pega, escolhas, escolhido, linkOk, conferir, tempo }, enumerable: false });

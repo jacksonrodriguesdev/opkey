@@ -9,17 +9,17 @@ const mail = require('./email');
 const r = express.Router();
 const HTTPS = U.site().startsWith('https://');
 const AS = path.join(__dirname, '..', 'assets');
-for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
+for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js', 'sw.js', 'opkey.webmanifest']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
 
 r.use((req, res, next) => {
-  res.set({ 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.bunnycdn.com" + (process.env.BUNNY_URL_TESTE ? ' ' + process.env.BUNNY_URL_TESTE : '') + "; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mediadelivery.net https://iframe.mediadelivery.net" + (process.env.BUNNY_PLAYER_TESTE ? ' ' + process.env.BUNNY_PLAYER_TESTE : '') + "; frame-ancestors 'none'; base-uri 'none'" });
+  res.set({ 'X-Frame-Options': 'DENY', ...(HTTPS ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), 'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.bunnycdn.com" + (process.env.BUNNY_URL_TESTE ? ' ' + process.env.BUNNY_URL_TESTE : '') + "; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mediadelivery.net https://iframe.mediadelivery.net" + (process.env.BUNNY_PLAYER_TESTE ? ' ' + process.env.BUNNY_PLAYER_TESTE : '') + "; frame-ancestors 'none'; base-uri 'none'" });
   next();
 });
 // Mostra só NOMES do que falta configurar, nunca valores.
 r.get('/saude', async (req, res) => {
-  const ok = await db.preparar();
+  const ok = await db.preparar() && await db.ping() !== null;
   const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY', 'BUNNY_LIBRARY_ID', 'BUNNY_API_KEY', 'BUNNY_TOKEN_KEY'].filter(k => !process.env[k]);
-  res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || undefined, variaveis_vazias: f });
+  res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || 'nao_respondeu', variaveis_vazias: f });
 });
 const fora = V.fora, ME = require('./regras').meus;
 const GR = '(SELECT COUNT(*) FROM grupo_pessoas gp WHERE gp.usuario_id = ? AND gp.silencio = 0 AND EXISTS (SELECT 1 FROM grupo_msgs gm WHERE gm.grupo_id = gp.grupo_id AND gm.id > gp.leu AND gm.apagada = 0 AND NOT gm.autor_id <=> gp.usuario_id))';
@@ -70,8 +70,8 @@ r.use(async (req, res, next) => {
   next();
 });
 const R = {};
-for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
-const conta = { ...require('./conta').rotas, convite: require('./turmas').pecas.convite };
+for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+const conta = { ...require('./conta').rotas, convite: require('./turmas').pecas.convite, confirmar: require('./etapas').pecas.confirmar, 'entrar-codigo': require('./etapas').pecas.entrarCodigo };
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {
   const c = req.c, p = c.p;
@@ -86,6 +86,7 @@ r.use(async (req, res) => {
 r.use((x, req, res, next) => {
   if (res.headersSent) return next(x);
   if (x.type === 'entity.too.large') return res.status(413).send(fora('Envio grande demais', '<p>Volte e tente com um texto menor.</p>'));
+  if (db.semBanco(x)) { console.error('Opkey: banco fora: ' + (x.code || x.message)); if (req.get('x-opkey')) return res.status(503).json({ erro: 'A Opkey está voltando. Tente de novo em instantes.' }); return res.status(503).set('Retry-After', '15').send(fora('Voltamos já', '<p>A plataforma está se reconectando. Espere alguns segundos e recarregue a página.</p><p><a class="btn" href="">Recarregar</a></p>')); }
   console.error('Opkey: ' + (x.stack || x)); res.status(500).send(fora('Algo deu errado', '<p>Tente de novo em alguns minutos.</p><p><a class="btn" href="/app/">Voltar</a></p>'));
 });
 module.exports = r;

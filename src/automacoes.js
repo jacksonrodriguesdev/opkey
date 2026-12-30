@@ -26,7 +26,7 @@ async function rodar(agora = new Date()) {
   const db = require('./banco'); if (rodando) return; rodando = true;
   try {
     const hj = sql(agora, false), h = agora.getHours(), ativas = new Set((await db.todos('SELECT chave FROM automacoes WHERE ativo = 1')).map(x => x.chave)), t = sql(agora);
-    const dia = async (k, f) => { if (ativas.has(k)) { await f(); await db.q('UPDATE automacoes SET rodou = NOW() WHERE chave = ?', [k]); } };
+    const dia = async (k, f) => { if (ativas.has(k)) try { await f(); await db.q('UPDATE automacoes SET rodou = NOW() WHERE chave = ?', [k]); } catch (x) { console.error(`Opkey: automação ${k}: ${x.message}`); await falhou(k, x); } };
     const br = d => d.slice(0, 10).split('-').reverse().join('/');
     // quem pode entrar nas aulas ao vivo
     const COM_AULA = "u.admin = 0 AND u.papel = 'aluno' AND u.plano IN ('humanas', 'completa') AND u.plano_ate > ?";
@@ -46,6 +46,7 @@ async function rodar(agora = new Date()) {
     if (h >= 18 && h < 22) await dia('sequencia', async () => { const { sequencia } = require('./regras'); for (const x of await db.todos('SELECT usuario_id uid FROM atividade WHERE dia = CAST(? AS DATE) - INTERVAL 1 DAY AND usuario_id NOT IN (SELECT usuario_id FROM atividade WHERE dia = ?)', [hj, hj])) { const n = await sequencia(x.uid); if (n >= 2) await mandar('sequencia', x.uid, hj, { dias: n }, { link: '/app/simulados', botao: 'Manter sequência', icone: 'fogo' }); } });
   } finally { rodando = false; }
 }
+const falhou = (n, x) => require('./banco').q('REPLACE INTO ajustes VALUES (?, ?)', ['rotina_erro', JSON.stringify({ parte: n, texto: String(x.code || x.message).slice(0, 160), quando: sql(new Date()) })]).catch(() => {});
 // Um processo por vez, mesmo que a hospedagem suba dois.
 async function ciclo() {
   if (Date.now() - ultimo < 55000) return; ultimo = Date.now();
@@ -53,7 +54,8 @@ async function ciclo() {
   try {
     const dono = await db.q("UPDATE ajustes SET valor = ? WHERE chave = 'ciclo' AND CAST(valor AS UNSIGNED) < ?", [String(Math.floor(Date.now() / 1000)), Math.floor(Date.now() / 1000) - 50]);
     if (!dono.affectedRows && (await db.q("INSERT IGNORE INTO ajustes (chave, valor) VALUES ('ciclo', ?)", [String(Math.floor(Date.now() / 1000))])).affectedRows === 0) return;
-    await rodar(); await require('./mp').conferir(); await require('./video').pecas.conferir(); await require('./conversa').pecas.conferir(); await require('./turmas').pecas.conferir(); await require('./email').processar(40);
+    // cada parte é independente: uma falha não para as outras
+    for (const [n, f] of [['lembretes', rodar], ['pagamentos', () => require('./mp').conferir()], ['vídeos', () => require('./video').pecas.conferir()], ['conversas', () => require('./conversa').pecas.conferir()], ['turmas', () => require('./turmas').pecas.conferir()], ['cópia', () => require('./copia').diaria()], ['e-mails', () => require('./email').processar(40)]]) try { await f(); } catch (x) { console.error(`Opkey: rotina ${n}: ${x.message}`); await falhou(n, x); }
   } catch (x) { console.error('Opkey: automações: ' + x.message); }
 }
 const ligar = () => { setInterval(ciclo, 60000).unref(); };

@@ -7,6 +7,7 @@ const mail = require('./email');
 const V = require('./ui');
 const { equipe, CATEGORIAS } = require('./notificar');
 const { mandar } = require('./automacoes');
+const ET = require('./etapas').pecas;
 const T = {};
 const dentro = c => { if (c.u) c.ir(c.depois() || '/app/'); return !!c.u; };
 const SENHA = 'A senha precisa ter 8 caracteres ou mais.';
@@ -22,7 +23,7 @@ T.entrar = async c => {
     if (await bloqueado('login:' + em, 8, 15) || await bloqueado('login-rede:' + rede, 300, 15)) c.aviso('Muitas tentativas. Aguarde 15 minutos ou redefina a senha.', 'erro');
     else {
       const u = await db.um('SELECT * FROM usuarios WHERE email = ?', [em]);
-      if (await confere(c.senha('senha').slice(0, 300), u?.senha)) { await c.entrar(u); await db.q('DELETE FROM tentativas WHERE chave = ?', [db.sha('login:' + em)]); return c.ir(c.depois() || '/app/'); }
+      if (await confere(c.senha('senha').slice(0, 300), u?.senha)) { await db.q('DELETE FROM tentativas WHERE chave = ?', [db.sha('login:' + em)]); if (await ET.ativa(u.id)) return ET.pedir(c, u); await c.entrar(u); return c.ir(c.depois() || '/app/'); }
       await tentativa('login:' + em); await tentativa('login-rede:' + rede); c.aviso('E-mail ou senha incorretos.', 'erro');
     }
   }
@@ -41,7 +42,7 @@ T.cadastro = async c => {
     else if (!c.b.aceite) er = 'Leia e aceite os termos para continuar.';
     else {
       await tentativa('cad:' + c.req.ip);
-      try { const r = await db.q('INSERT INTO usuarios (nome, email, senha, aceite, criado) VALUES (?, ?, ?, NOW(), NOW())', [n, em, await hashSenha(s)]); await c.entrar({ id: r.insertId }); await mandar('boas_vindas', r.insertId, 'unica', {}, { link: '/app/painel', botao: 'Começar agora', icone: 'presente' }); await equipe([], { categoria: 'novidades', titulo: 'Novo aluno: ' + n, texto: 'Acabou de criar a conta grátis.', link: url('admin-aluno', { id: r.insertId }), icone: 'usuarios' }); if (c.depois()) return c.ir(c.depois()); c.aviso('Conta criada. Comece com um simulado rápido de 10 questões.'); return c.ir(url('painel')); }
+      try { const r = await db.q('INSERT INTO usuarios (nome, email, senha, aceite, criado) VALUES (?, ?, ?, NOW(), NOW())', [n, em, await hashSenha(s)]); await c.entrar({ id: r.insertId }); if (mail.ligado()) await ET.mandarEmail({ id: r.insertId, nome: n, email: em }, em); await mandar('boas_vindas', r.insertId, 'unica', {}, { link: '/app/painel', botao: 'Começar agora', icone: 'presente' }); await equipe([], { categoria: 'novidades', titulo: 'Novo aluno: ' + n, texto: 'Acabou de criar a conta grátis.', link: url('admin-aluno', { id: r.insertId }), icone: 'usuarios' }); if (c.depois()) return c.ir(c.depois()); c.aviso('Conta criada. Comece com um simulado rápido de 10 questões.'); return c.ir(url('painel')); }
       catch (x) { if (x.code !== 'ER_DUP_ENTRY') throw x; er = 'Já existe uma conta com esse e-mail. Entre ou redefina a senha.'; }
     }
     c.aviso(er, 'erro');

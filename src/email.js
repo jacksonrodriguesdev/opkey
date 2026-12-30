@@ -64,4 +64,4 @@ async function evento(j) {
   const peso = ['enviando', 'enviado', 'entregue', 'aberto', 'clicado', 'devolvido', 'spam']; if (peso.indexOf(novo) > peso.indexOf(m.status)) await db.q('UPDATE emails SET status = ? WHERE id = ?', [novo, m.id]);
   if (['devolvido', 'spam'].includes(novo) && m.usuario_id) await db.q('UPDATE usuarios SET email_ruim = 1 WHERE id = ?', [m.usuario_id]);
 }
-module.exports = { ligado, enfileirar, processar, html, texto, webhookOk, evento, baixaOk, tokenBaixa, FIXAS };
+module.exports = { segredo, ligado, enfileirar, processar, html, texto, webhookOk, evento, baixaOk, tokenBaixa, FIXAS };

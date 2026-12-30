@@ -60,9 +60,21 @@ module.exports = [
   `CREATE TABLE IF NOT EXISTS grupos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, turma_id INT UNSIGNED NULL, principal TINYINT NOT NULL DEFAULT 0, nome VARCHAR(80) NOT NULL, so_equipe TINYINT NOT NULL DEFAULT 0, fixada INT UNSIGNED NULL, criado DATETIME NOT NULL, atualizado DATETIME NOT NULL, KEY t (turma_id), FOREIGN KEY (turma_id) REFERENCES turmas (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS grupo_pessoas (grupo_id INT UNSIGNED NOT NULL, usuario_id INT UNSIGNED NOT NULL, leu INT UNSIGNED NOT NULL DEFAULT 0, visto DATETIME NULL, silencio TINYINT NOT NULL DEFAULT 0, criado DATETIME NOT NULL, PRIMARY KEY (grupo_id, usuario_id), KEY u (usuario_id), FOREIGN KEY (grupo_id) REFERENCES grupos (id) ON DELETE CASCADE, FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS grupo_msgs (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, grupo_id INT UNSIGNED NOT NULL, autor_id INT UNSIGNED NULL, tipo VARCHAR(8) NOT NULL DEFAULT 'texto', texto TEXT NOT NULL, link VARCHAR(200) NOT NULL DEFAULT '', arquivo_id INT UNSIGNED NULL, video_id INT UNSIGNED NULL, quando DATETIME NULL, apagada TINYINT NOT NULL DEFAULT 0, apagada_em DATETIME NULL, criado DATETIME NOT NULL, KEY g (grupo_id, id), KEY q (quando), FOREIGN KEY (grupo_id) REFERENCES grupos (id) ON DELETE CASCADE, FOREIGN KEY (autor_id) REFERENCES usuarios (id) ON DELETE SET NULL, FOREIGN KEY (arquivo_id) REFERENCES arquivos (id) ON DELETE SET NULL, FOREIGN KEY (video_id) REFERENCES videos (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS duas_etapas (usuario_id INT UNSIGNED PRIMARY KEY, segredo VARCHAR(64) NOT NULL, ativo TINYINT NOT NULL DEFAULT 0, ultimo BIGINT NOT NULL DEFAULT 0, reservas TEXT NOT NULL, criado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // aparelho que recebe avisos. Some junto com a sessão, então quem sai da conta para de receber
+  `CREATE TABLE IF NOT EXISTS aparelhos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, sessao CHAR(64) NOT NULL, marca CHAR(64) NOT NULL UNIQUE, endereco TEXT NOT NULL, p256dh VARCHAR(120) NOT NULL, auth VARCHAR(40) NOT NULL, criado DATETIME NOT NULL, KEY u (usuario_id), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (sessao) REFERENCES sessoes (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
+  ['assinaturas', 'encerrar', 'TINYINT NOT NULL DEFAULT 0'],
+  ['assinaturas', 'conferido', 'DATETIME NULL'],
+  ['compras', 'conferido', 'DATETIME NULL'],
+  ['pedidos', 'conferido', 'DATETIME NULL'],
+  ['usuarios', 'email_ok', 'DATETIME NULL'],
+  ['mensagens', 'apagada', 'TINYINT NOT NULL DEFAULT 0'],
+  ['mensagens', 'apagada_em', 'DATETIME NULL'],
+  ['mensagens', 'cid', "VARCHAR(24) NOT NULL DEFAULT ''"],
+  ['grupo_msgs', 'cid', "VARCHAR(24) NOT NULL DEFAULT ''"],
   ['usuarios', 'papel', "VARCHAR(12) NOT NULL DEFAULT 'aluno'"],
   ['usuarios', 'objetivo', "VARCHAR(20) NOT NULL DEFAULT ''"],
   ['usuarios', 'email_ruim', 'TINYINT NOT NULL DEFAULT 0'],

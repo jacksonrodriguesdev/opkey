@@ -23,6 +23,7 @@ async function notificar(uid, n, c = db) {
   // a linha é gravada mesmo com o painel desligado (já lida), para a chave valer nos dois canais
   const r = await c.q('INSERT IGNORE INTO notificacoes (usuario_id, categoria, titulo, texto, link, botao, icone, chave, lida, criado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ' + (painel ? 'NULL' : 'NOW()') + ', NOW())', [uid, n.categoria, t(n.titulo).slice(0, 160), t(n.texto).replace(/\*\*/g, '').slice(0, 500), link, n.botao || '', n.icone || 'sino', n.chave || null]);
   if (!r.affectedRows) return false;
+  if (painel) require('./push').pecas.mandar(uid, { titulo: t(n.titulo), texto: t(n.texto).replace(/\*\*/g, ''), link: link.startsWith('/app/chamada') || !link ? link : '/app/notificacoes-abrir?id=' + r.insertId, chamada: link.startsWith('/app/chamada?') });
   if (mail) await email.enfileirar({ usuario_id: uid, para: u.email, categoria: n.categoria, origem: n.origem || '', campanha_id: n.campanha_id, assunto: t(n.assunto || n.titulo), titulo: t(n.titulo), texto: t(n.texto), link, botao: n.botao, codigo: n.codigo }, c);
   return true;
 }

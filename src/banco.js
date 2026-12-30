@@ -14,7 +14,7 @@ function acessos() {
 const faltam = () => env.DATABASE_URL ? [] : ['DB_NAME', 'DB_USER', 'DB_PASSWORD'].filter(k => env[k] === undefined || (env[k] === '' && k !== 'DB_PASSWORD'));
 
 async function abrir(a, criou) {
-  const p = mysql.createPool({ ...a, charset: 'utf8mb4', dateStrings: true, connectionLimit: 8, connectTimeout: 8000 });
+  const p = mysql.createPool({ ...a, charset: 'utf8mb4', dateStrings: true, connectionLimit: 8, maxIdle: 3, idleTimeout: 45000, enableKeepAlive: true, connectTimeout: 8000 });
   p.on('connection', c => c.query("SET time_zone = '-03:00'", () => {}));
   try { await p.query('SELECT 1'); return p; } catch (x) {
     await p.end().catch(() => {});
@@ -50,6 +50,7 @@ async function iniciar() {
       if (!em || s.length < 10) console.warn('Opkey: sem acesso de dono. Defina ADMIN_EMAIL e ADMIN_SENHA (10 caracteres ou mais) e reinicie.');
       else { await c.execute('INSERT INTO usuarios (nome, email, senha, admin, criado) VALUES (?, ?, ?, 1, NOW()) ON DUPLICATE KEY UPDATE admin = 1, senha = VALUES(senha)', ['Dono', em, await hashSenha(s)]); console.log('Opkey: acesso de dono criado.'); }
     }
+    const zera = (env.DUAS_ETAPAS_ZERAR || '').trim().toLowerCase(); if (zera) { await c.execute('DELETE d FROM duas_etapas d JOIN usuarios u ON u.id = d.usuario_id WHERE u.email = ?', [zera]); console.warn('Opkey: verificação em duas etapas desligada para a conta em DUAS_ETAPAS_ZERAR. Apague essa variável.'); }
   } finally { await c.query("SELECT RELEASE_LOCK('opkey_inicio')").catch(() => {}); c.release(); }
 }
 // Se o banco falhar, o site público continua e a plataforma tenta de novo a cada 15 segundos.
@@ -66,7 +67,14 @@ const fazer = c => ({
   todos: async (s, v = []) => (await c.execute(s, v))[0],
   valor: async (s, v = []) => { const r = (await c.execute(s, v))[0][0]; return r ? Object.values(r)[0] : null; },
 });
-const via = m => (...a) => fazer(pool)[m](...a);
-async function tx(f) { const c = await pool.getConnection(); try { await c.beginTransaction(); const r = await f(fazer(c)); await c.commit(); return r; } catch (x) { await c.rollback().catch(() => {}); throw x; } finally { c.release(); } }
+// A hospedagem fecha conexões paradas. Uma leitura que cair nisso é repetida uma vez; escrita nunca se repete sozinha.
+const CAIU = new Set(['PROTOCOL_CONNECTION_LOST', 'ECONNRESET', 'EPIPE', 'ECONNREFUSED', 'ETIMEDOUT', 'ER_SERVER_SHUTDOWN', 'ER_CON_COUNT_ERROR', 'ER_TOO_MANY_USER_CONNECTIONS', 'ER_USER_LIMIT_REACHED', 'ER_CLIENT_INTERACTION_TIMEOUT']);
+const semBanco = x => CAIU.has(x?.code) || /closed state/.test(x?.message || '');
+const via = m => async (...a) => { try { return await fazer(pool)[m](...a); } catch (x) { if (!semBanco(x) || !/^\s*SELECT/i.test(a[0])) throw x; await new Promise(k => setTimeout(k, 120)); return fazer(pool)[m](...a); } };
+// Pergunta de verdade ao banco. Devolve o tempo em milissegundos, ou null.
+async function ping() { if (!pool) return null; const t = Date.now(); try { await Promise.race([pool.query('SELECT 1'), new Promise((_, no) => setTimeout(() => no(new Error('demorou')), 5000).unref())]); return Date.now() - t; } catch { return null; } }
+// Se duas transações se cruzarem, o banco cancela uma delas inteira, e ela é refeita do começo.
+async function tx(f, n = 0) { try { return await umaTx(f); } catch (x) { if (n > 4 || !['ER_LOCK_DEADLOCK', 'ER_CHECKREAD'].includes(x.code)) throw x; await new Promise(k => setTimeout(k, 30 + Math.random() * 120)); return tx(f, n + 1); } }
+async function umaTx(f) { const c = await pool.getConnection(); try { await c.beginTransaction(); const r = await f(fazer(c)); await c.commit(); return r; } catch (x) { await c.rollback().catch(() => {}); throw x; } finally { c.release(); } }
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-module.exports = { preparar, faltam, situacao: () => ({ pronto, erro }), q: via('q'), um: via('um'), todos: via('todos'), valor: via('valor'), tx, sha };
+module.exports = { ping, semBanco, conexao: () => pool.getConnection(), preparar, faltam, situacao: () => ({ pronto, erro }), q: via('q'), um: via('um'), todos: via('todos'), valor: via('valor'), tx, sha };
