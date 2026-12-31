@@ -3363,3 +3363,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{
   }
 }
 .s-entrar{margin-left:auto;font-weight:600;padding:12px 8px;color:#17132B;text-decoration:none}@media(max-width:389px){header a[href="#inicio"] small,header a[href="#inicio"] b+span,header a[href="#inicio"] .text-muted{display:none}}
+.t-compara table{
+  min-width:760px
+}
