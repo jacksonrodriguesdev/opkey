@@ -9,7 +9,7 @@ const mail = require('./email');
 const r = express.Router();
 const HTTPS = U.site().startsWith('https://');
 const AS = path.join(__dirname, '..', 'assets');
-for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js', 'sw.js', 'opkey.webmanifest']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
+for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js', 'prova.js', 'cadastro.js', 'sw.js', 'opkey.webmanifest']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
 
 r.use((req, res, next) => {
   res.set({ 'X-Frame-Options': 'DENY', ...(HTTPS ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), 'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.bunnycdn.com" + (process.env.BUNNY_URL_TESTE ? ' ' + process.env.BUNNY_URL_TESTE : '') + "; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mediadelivery.net https://iframe.mediadelivery.net" + (process.env.BUNNY_PLAYER_TESTE ? ' ' + process.env.BUNNY_PLAYER_TESTE : '') + "; frame-ancestors 'none'; base-uri 'none'" });
@@ -18,7 +18,7 @@ r.use((req, res, next) => {
 // Mostra só NOMES do que falta configurar, nunca valores.
 r.get('/saude', async (req, res) => {
   const ok = await db.preparar() && await db.ping() !== null;
-  const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY', 'BUNNY_LIBRARY_ID', 'BUNNY_API_KEY', 'BUNNY_TOKEN_KEY'].filter(k => !process.env[k]);
+  const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY', 'BUNNY_LIBRARY_ID', 'BUNNY_API_KEY', 'BUNNY_TOKEN_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].filter(k => !process.env[k]);
   res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || 'nao_respondeu', variaveis_vazias: f });
 });
 const fora = V.fora, ME = require('./regras').meus;
@@ -70,8 +70,9 @@ r.use(async (req, res, next) => {
   next();
 });
 const R = {};
-for (const m of ['estudar', 'aluno', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
-const conta = { ...require('./conta').rotas, convite: require('./turmas').pecas.convite, confirmar: require('./etapas').pecas.confirmar, 'entrar-codigo': require('./etapas').pecas.entrarCodigo };
+for (const m of ['estudar', 'aluno', 'provas', 'equipe-provas', 'cadastro', 'acervo', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+const CD = require('./cadastro').pecas, PEDE = new Set(['painel', 'trilha', 'cursos', 'simulados', 'redacao', 'agenda', 'servicos']);
+const conta = { ...require('./conta').rotas, ...require('./google').rotas, convite: require('./turmas').pecas.convite, confirmar: require('./etapas').pecas.confirmar, 'entrar-codigo': require('./etapas').pecas.entrarCodigo };
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {
   const c = req.c, p = c.p;
@@ -81,6 +82,7 @@ r.use(async (req, res) => {
   if (!Object.hasOwn(R, p)) return c.simples('Página não encontrada', 'Confira o endereço ou volte ao painel.', 404);
   if (!c.u) return req.get('x-opkey') ? res.status(401).end() : c.ir(url('entrar'));
   if (!V.pode(c.u, p)) return c.simples('Acesso restrito', 'Sua conta não tem acesso a esta área.', 403);
+  if (!c.POST && PEDE.has(p) && await CD.falta(c.u)) return c.ir(url('completar'));
   return R[p](c);
 });
 r.use((x, req, res, next) => {

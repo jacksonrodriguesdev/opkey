@@ -1,10 +1,10 @@
 const db = require('./banco');
 const { ajustes, ts, sql, e } = require('./util');
 const env = process.env;
-const TIPOS = { rapido: ['Simulado rápido', 10], materia: ['Simulado por matéria', 10], completo: ['Simulado completo de Humanas', 45], enem: ['Simulado ENEM, todas as áreas', 40], fracos: ['Treino dos pontos fracos', 10] };
+const TIPOS = { rapido: ['Simulado rápido', 10], materia: ['Simulado por matéria', 10], completo: ['Simulado completo de Humanas', 45], enem: ['Simulado ENEM, todas as áreas', 40], fracos: ['Treino dos pontos fracos', 10], edicao: ['Prova do ENEM', 45], montada: ['Minha prova', 20], turma: ['Prova da turma', 20] };
+const nomeSim = s => s.nome || TIPOS[s.tipo]?.[0] || 'Simulado';
 const GRUPOS = { Humanas: ['História', 'Geografia', 'Filosofia', 'Sociologia'], Linguagens: ['Linguagens'], Natureza: ['Biologia', 'Física', 'Química'], 'Matemática': ['Matemática'] };
 const AREAS = Object.values(GRUPOS).flat();
-const TEMAS = ['Desafios para combater a desinformação nas redes sociais no Brasil', 'Caminhos para ampliar o acesso à leitura entre jovens brasileiros', 'O turismo sustentável como ferramenta de desenvolvimento regional no Brasil', 'Impactos do uso excessivo de telas na aprendizagem', 'Desafios da mobilidade urbana nas cidades brasileiras', 'A preservação do patrimônio histórico e a identidade nacional'];
 const COMPS = ['Norma-padrão', 'Tema e repertório', 'Argumentação', 'Coesão', 'Proposta de intervenção'];
 
 // Planos. "correcoes" é por mês. O Plus só aparece quando o preço é definido em Gestão > Ajustes.
@@ -47,8 +47,15 @@ async function conquistas(uid) {
 const desempenho = async uid => (await db.todos("SELECT q.area, COUNT(*) total, SUM(i.resposta <=> q.correta) certas FROM itens i JOIN questoes q ON q.id = i.questao_id JOIN simulados s ON s.id = i.simulado_id WHERE s.usuario_id = ? AND s.fim IS NOT NULL GROUP BY q.area", [uid])).sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area)).map(x => ({ ...x, certas: Number(x.certas) }));
 async function finalizar(s, c = db) { // corrige no servidor; o fim nunca passa do limite
   await c.q('UPDATE simulados SET fim = LEAST(NOW(), inicio + INTERVAL limite SECOND), acertos = (SELECT COUNT(*) FROM itens i JOIN questoes q ON q.id = i.questao_id WHERE i.simulado_id = simulados.id AND i.resposta = q.correta) WHERE id = ? AND fim IS NULL', [s.id]);
-  if (await c.valor('SELECT COUNT(*) FROM itens WHERE simulado_id = ? AND resposta IS NOT NULL', [s.id]) > 0) { await c.q('INSERT IGNORE INTO atividade (usuario_id, dia) VALUES (?, CURDATE())', [s.usuario_id]); await cumprir(s.usuario_id, 'simulado', c); await require('./estudo').errou(s.usuario_id, (await c.todos('SELECT i.questao_id id FROM itens i JOIN questoes q ON q.id = i.questao_id WHERE i.simulado_id = ? AND i.resposta IS NOT NULL AND i.resposta <> q.correta', [s.id])).map(x => x.id), c); }
+  if (s.ano && s.parte) await c.q('UPDATE simulados SET notas = ? WHERE id = ?', [JSON.stringify(await notasDe(s, c)), s.id]);
+  if (await c.valor('SELECT COUNT(*) FROM itens WHERE simulado_id = ? AND resposta IS NOT NULL', [s.id]) > 0) { await c.q('INSERT IGNORE INTO atividade (usuario_id, dia) VALUES (?, CURDATE())', [s.usuario_id]); await cumprir(s.usuario_id, 'simulado', c); if (!s.oculto) await reveErros(s, c); }
 }
+async function notasDe(s, c = db) { // uma nota por área, só quando a área foi feita inteira
+  const l = await c.todos('SELECT q.prova, q.tri_a a, q.tri_b b, q.tri_c c, q.correta, i.resposta FROM itens i JOIN questoes q ON q.id = i.questao_id WHERE i.simulado_id = ?', [s.id]), o = {};
+  for (const p of new Set(l.map(x => x.prova))) { const k = l.filter(x => x.prova === p); if (p && k.length >= 38) o[p] = require('./tri').nota(p, k.map(x => ({ ...x, certo: x.resposta === x.correta }))); }
+  return o;
+}
+const reveErros = async (s, c = db) => require('./estudo').errou(s.usuario_id, (await c.todos('SELECT i.questao_id id FROM itens i JOIN questoes q ON q.id = i.questao_id WHERE i.simulado_id = ? AND i.resposta IS NOT NULL AND i.resposta <> q.correta', [s.id])).map(x => x.id), c);
 const restante = s => Math.max(0, Math.round((ts(s.inicio) + s.limite * 1000 - Date.now()) / 1000));
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const V = require('./ui');
@@ -82,4 +89,4 @@ const PERIODOS = [1, 3, 6, 12];
 const descPeriodo = async m => { const n = Number((await ajustes())['desc_' + m] || 0); return n > 0 && n <= 60 ? n : 0; };
 const precoPeriodo = async (v, m) => Math.round(v * m * (100 - await descPeriodo(m))) / 100;
 const desconto = (v, k) => !k ? v : Math.max(0, Math.round((k.tipo === 'pct' ? v * (1 - k.valor / 100) : v - k.valor) * 100) / 100);
-module.exports = { COMPRADO, NA_TURMA, meus, PERIODOS, descPeriodo, precoPeriodo, TIPOS, GRUPOS, AREAS, TEMAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, cupomGasto, desconto };
+module.exports = { COMPRADO, NA_TURMA, meus, PERIODOS, descPeriodo, precoPeriodo, TIPOS, nomeSim, reveErros, GRUPOS, AREAS, COMPS, planos, planoDe, pago, temAulas, correcoesLivres, empresaOk, vendaAberta, marcarDia, sequencia, semana, diasSemana, conquistas, desempenho, finalizar, restante, pct, barras, dia, verCurso, meusCursos, cumprir, semanaDia, cupom, cupomGasto, desconto };

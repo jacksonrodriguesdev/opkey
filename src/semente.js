@@ -43,5 +43,6 @@ module.exports = async c => {
     await c.query(COL, [T.novas().map(q => f(q, null))]);
     for (const [t, qs] of T.aulas()) { const [l] = await c.execute('SELECT id FROM licoes WHERE titulo = ? ORDER BY id LIMIT 1', [t]); if (l.length) await c.query(COL, [qs.map(q => f(q, l[0].id))]); }
   }
+  await require('./enem').importar(c);
   for (const [k, a] of Object.entries(require('./automacoes').LISTA)) await c.execute('INSERT IGNORE INTO automacoes (chave, titulo, texto) VALUES (?, ?, ?)', [k, a.titulo, a.texto]);
 };

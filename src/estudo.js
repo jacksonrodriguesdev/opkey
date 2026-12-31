@@ -13,7 +13,9 @@ async function agendar(uid, c = db) {
 }
 async function errou(uid, ids, c = db) {
   if (!ids.length) return;
-  await c.q(`INSERT INTO revisoes (usuario_id, questao_id, proxima) VALUES ${ids.map(() => '(?, ?, CURDATE() + INTERVAL 1 DAY)').join(', ')} ON DUPLICATE KEY UPDATE nivel = 0, erros = erros + 1, proxima = VALUES(proxima)`, ids.flatMap(i => [uid, i]));
+  // muitos erros de uma vez, como numa prova inteira: 15 por dia, das mais fáceis para as mais difíceis
+  if (ids.length > 15) ids = (await c.todos(`SELECT id FROM questoes WHERE id IN (${ids.map(() => '?').join(', ')}) ORDER BY COALESCE(tri_b, 1), id`, ids)).map(x => x.id);
+  await c.q(`INSERT INTO revisoes (usuario_id, questao_id, proxima) VALUES ${ids.map(() => '(?, ?, CURDATE() + INTERVAL ? DAY)').join(', ')} ON DUPLICATE KEY UPDATE nivel = 0, erros = erros + 1, proxima = VALUES(proxima)`, ids.flatMap((x, i) => [uid, x, 1 + Math.floor(i / 15)]));
   await agendar(uid, c);
 }
 // Respostas de fim de aula e de revisão. Devolve quantas acertou.

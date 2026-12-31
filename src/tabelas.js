@@ -63,9 +63,36 @@ module.exports = [
   `CREATE TABLE IF NOT EXISTS duas_etapas (usuario_id INT UNSIGNED PRIMARY KEY, segredo VARCHAR(64) NOT NULL, ativo TINYINT NOT NULL DEFAULT 0, ultimo BIGINT NOT NULL DEFAULT 0, reservas TEXT NOT NULL, criado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   // aparelho que recebe avisos. Some junto com a sessão, então quem sai da conta para de receber
   `CREATE TABLE IF NOT EXISTS aparelhos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, sessao CHAR(64) NOT NULL, marca CHAR(64) NOT NULL UNIQUE, endereco TEXT NOT NULL, p256dh VARCHAR(120) NOT NULL, auth VARCHAR(40) NOT NULL, criado DATETIME NOT NULL, KEY u (usuario_id), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (sessao) REFERENCES sessoes (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // cadastro completo. Endereço e nascimento só a gestão vê
+  `CREATE TABLE IF NOT EXISTS perfis (usuario_id INT UNSIGNED PRIMARY KEY, tel_pais CHAR(2) NOT NULL DEFAULT 'br', telefone VARCHAR(20) NOT NULL DEFAULT '', whatsapp TINYINT NOT NULL DEFAULT 0, nascimento DATE NULL, nivel VARCHAR(12) NOT NULL DEFAULT '', situacao VARCHAR(10) NOT NULL DEFAULT '', escola VARCHAR(120) NOT NULL DEFAULT '', rede VARCHAR(12) NOT NULL DEFAULT '', conclusao SMALLINT NULL, curso VARCHAR(120) NOT NULL DEFAULT '', curso_alvo VARCHAR(120) NOT NULL DEFAULT '', origem VARCHAR(12) NOT NULL DEFAULT '', cep VARCHAR(8) NOT NULL DEFAULT '', rua VARCHAR(160) NOT NULL DEFAULT '', numero VARCHAR(12) NOT NULL DEFAULT '', moradia VARCHAR(10) NOT NULL DEFAULT '', predio VARCHAR(80) NOT NULL DEFAULT '', bloco VARCHAR(20) NOT NULL DEFAULT '', unidade VARCHAR(20) NOT NULL DEFAULT '', bairro VARCHAR(100) NOT NULL DEFAULT '', complemento VARCHAR(100) NOT NULL DEFAULT '', cidade VARCHAR(100) NOT NULL DEFAULT '', uf VARCHAR(2) NOT NULL DEFAULT '', referencia VARCHAR(160) NOT NULL DEFAULT '', contato_em DATETIME NULL, estudo_em DATETIME NULL, endereco_em DATETIME NULL, KEY c (uf, cidade), FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS google_espera (id CHAR(64) PRIMARY KEY, google_id VARCHAR(40) NOT NULL, email VARCHAR(190) NOT NULL, nome VARCHAR(80) NOT NULL, expira DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // provas marcadas por mentores para uma turma
+  `CREATE TABLE IF NOT EXISTS provas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, turma_id INT UNSIGNED NOT NULL, titulo VARCHAR(120) NOT NULL, texto VARCHAR(400) NOT NULL DEFAULT '', fonte VARCHAR(8) NOT NULL, ano SMALLINT NULL, parte VARCHAR(8) NOT NULL DEFAULT '', minutos INT NOT NULL, abre DATETIME NOT NULL, fecha DATETIME NOT NULL, gabarito VARCHAR(6) NOT NULL DEFAULT 'fecha', publicada TINYINT NOT NULL DEFAULT 0, encerrada TINYINT NOT NULL DEFAULT 0, por INT UNSIGNED NULL, criado DATETIME NOT NULL, KEY t (turma_id, publicada), KEY f (encerrada, fecha), FOREIGN KEY (turma_id) REFERENCES turmas (id) ON DELETE CASCADE, FOREIGN KEY (por) REFERENCES usuarios (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS prova_questoes (prova_id INT UNSIGNED NOT NULL, ordem INT NOT NULL, questao_id INT UNSIGNED NOT NULL, PRIMARY KEY (prova_id, ordem), FOREIGN KEY (prova_id) REFERENCES provas (id) ON DELETE CASCADE, FOREIGN KEY (questao_id) REFERENCES questoes (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
+  ['usuarios', 'google_id', 'VARCHAR(40) NULL'],
+  ['questoes', 'comando', 'TEXT NULL'],
+  ['questoes', 'ano', 'SMALLINT NULL'],
+  ['questoes', 'numero', 'SMALLINT NULL'],
+  ['questoes', 'lingua', "VARCHAR(10) NOT NULL DEFAULT ''"],
+  ['questoes', 'prova', "VARCHAR(2) NOT NULL DEFAULT ''"],
+  ['questoes', 'habilidade', 'TINYINT NULL'],
+  ['questoes', 'tri_a', 'DOUBLE NULL'],
+  ['questoes', 'tri_b', 'DOUBLE NULL'],
+  ['questoes', 'tri_c', 'DOUBLE NULL'],
+  ['questoes', 'anulada', 'TINYINT NOT NULL DEFAULT 0'],
+  ['questoes', 'explicacao_ia', 'TEXT NULL'],
+  ['usuarios', 'lingua', "VARCHAR(10) NOT NULL DEFAULT 'ingles'"],
+  ['simulados', 'nome', "VARCHAR(160) NOT NULL DEFAULT ''"],
+  ['simulados', 'ano', 'SMALLINT NULL'],
+  ['simulados', 'parte', "VARCHAR(8) NOT NULL DEFAULT ''"],
+  ['simulados', 'prova_id', 'INT UNSIGNED NULL'],
+  ['simulados', 'oculto', 'TINYINT NOT NULL DEFAULT 0'],
+  ['simulados', 'notas', 'TEXT NULL'],
+  ['itens', 'segundos', 'INT NOT NULL DEFAULT 0'],
+  ['itens', 'riscos', 'TINYINT NOT NULL DEFAULT 0'],
   ['assinaturas', 'encerrar', 'TINYINT NOT NULL DEFAULT 0'],
   ['assinaturas', 'conferido', 'DATETIME NULL'],
   ['compras', 'conferido', 'DATETIME NULL'],
