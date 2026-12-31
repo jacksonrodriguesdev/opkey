@@ -9,7 +9,7 @@ const tutor = require('./tutor');
 const S = require('./estudo');
 const { ic } = V;
 const T = {};
-const CATS = [['conta', 'Conta e acesso'], ['pagamentos', 'Pagamentos'], ['conteudo', 'Cursos e simulados'], ['redacao', 'Redação'], ['aulas', 'Aulas ao vivo'], ['outro', 'Outro assunto']];
+const CATS = [['planos', 'Escolher um plano'], ['conta', 'Conta e acesso'], ['pagamentos', 'Pagamentos'], ['conteudo', 'Cursos e simulados'], ['redacao', 'Redação'], ['aulas', 'Aulas ao vivo'], ['outro', 'Outro assunto']];
 const anexo = async id => { const a = id && await db.um('SELECT * FROM arquivos WHERE id = ?', [id]); return a ? `<a class="anexo" href="${url('arquivo', { id })}">${ic('anexo')}${e(a.nome)} (${arquivos.tam(a.tamanho)})</a>` : ''; };
 const campoArq = `<label>Anexo (opcional)<small>${arquivos.ACEITOS}</small><input type="file" name="arquivo"></label>`;
 

@@ -1,7 +1,7 @@
 // Conteúdo inicial. Cada parte só entra uma vez: o que a equipe mudar ou apagar depois não volta.
 const SERVICOS = [
   ['correcao-avulsa', 'Correção Avulsa Express', 'Uma redação corrigida linha a linha, com nota por competência, comentário e áudio.', 'Redação', 29.90, 2, 1, 'Depois do pagamento, envie seu texto em Redação.'],
-  ['combo-simulado', 'Combo Simulado ENEM', 'Duas simulações completas de Humanas e Redação, com gabarito comentado.', 'ENEM', 79.00, 7, 1, 'Conte para quando você quer marcar as simulações.'],
+  ['combo-simulado', 'Combo Simulado ENEM', 'Duas simulações completas de Humanas e Redação, com gabarito comentado.', 'ENEM', 79.00, 7, 2, 'As duas simulações ficam em Provas assim que o pagamento é confirmado. Conte para quando você quer marcar.'],
   ['guia-nota-900', 'Guia Nota 900+ e Checklist', 'Checklist das cinco competências e modelos de repertório para treinar por conta própria.', 'Redação', 15.99, 1, 0, 'O material chega por aqui, no pedido.'],
   ['resenha-fichamento', 'Resenha e Fichamento', 'Orientação para estruturar sua resenha ou fichamento e acertar as citações.', 'TCC e pesquisa', 47.50, 3, 0, 'Diga qual é o texto, a disciplina e o prazo de entrega.'],
   ['intensivo-tcc', 'Intensivo Faculdade e TCC', 'Revisão do trabalho, formatação ABNT e treino de banca.', 'TCC e pesquisa', 320.00, 10, 0, 'Conte o tema, o curso, a faculdade e a data da entrega. Anexe o trabalho se já tiver.'],
@@ -37,6 +37,19 @@ module.exports = async c => {
   }
   if (!await feito('ajuda_conversa')) await c.query('INSERT INTO ajuda (titulo, texto, ordem, categoria) VALUES ?', [[['Como falo com um mentor?', 'Abra **Mensagens**, escolha o mentor e escreva. Dá para mandar texto, áudio e arquivos. Se preferir falar, toque em **Pedir chamada**. A conversa direta faz parte dos planos pagos.', 30, 'Estudo'], ['A chamada não conecta', 'Permita câmera e microfone no navegador e confira a internet. Algumas redes de empresa ou de celular bloqueiam a chamada direta. Nesse caso, peça ao mentor um **link do Google Meet**.', 31, 'Estudo'], ['Onde ficam as aulas gravadas?', 'Em **Gravações**. O vídeo continua de onde você parou.', 32, 'Estudo']]]);
   if (!await feito('ajuda_turma')) await c.query('INSERT INTO ajuda (titulo, texto, ordem, categoria) VALUES ?', [[['Como entro em uma turma?', 'A equipe envia um convite ou um link. Abra o link, entre na sua conta e toque em **Entrar na turma**. A turma fica no menu **Turmas**, e o grupo, em **Mensagens**.', 40, 'Turmas'], ['O grupo manda muitos avisos', 'Abra o grupo e toque em **Silenciar**. As mensagens continuam lá.', 41, 'Turmas'], ['Quem vê meu nome no grupo?', 'Os colegas veem seu primeiro nome e a inicial do sobrenome. A equipe vê o nome completo.', 42, 'Turmas']]]);
+  if (!await feito('ajuda_direitos')) {
+    // só troca o texto que a equipe não mexeu
+    for (const [t, de, para] of [['Como funciona a conta grátis?', AJUDA[0][1], 'A conta não vence e não pede cartão. Você faz um simulado rápido por dia, estuda o curso **TCC sem travar** inteiro, abre as aulas de demonstração dos outros cursos, vê os exemplos comentados de redação e TCC e escreve rascunhos à vontade. Tudo o que está liberado aparece em **Meu plano**.'], ['Quanto tempo leva a correção da redação?', AJUDA[3][1], 'Até **48 horas** depois do envio. A data aparece na própria redação, e você recebe uma notificação quando a devolutiva é publicada.']]) await c.execute('UPDATE ajuda SET texto = ? WHERE titulo = ? AND texto = ?', [para, t, de]);
+    await c.execute("UPDATE servicos SET creditos = 2, pede = ? WHERE slug = 'combo-simulado' AND creditos = 1", [SERVICOS[1][7]]);
+    await c.query('INSERT INTO ajuda (titulo, texto, ordem, categoria) VALUES ?', [[
+      ['Quem é o responsável por mim?', 'Nos planos pagos e nas mentorias, você recebe um **mentor responsável** assim que o acesso começa. O nome aparece em **Meu plano** e na visão geral, com um botão para conversar. Na conta grátis, quem responde é a equipe, pelo **Suporte**.', 5, 'Conta'],
+      ['Quando tenho aula ao vivo?', 'Os planos **Trilha Humanas** e **Mentoria Completa** têm quatro por mês. As datas ficam na **Agenda**. Você recebe um aviso quando a aula é marcada, um dia antes e quando a sala abre. Se perder, assista em **Gravações**. Às vezes há aula aberta a todos, também para a conta grátis.', 6, 'Aulas'],
+      ['Como é o acompanhamento com o mentor?', 'Você conta seu objetivo e sua data. O mentor vê seus acertos, suas redações e quando você parou, combina os próximos passos e anota em **Meu plano**. Para falar por voz ou vídeo, toque em **Pedir chamada** na conversa.', 7, 'Estudo'],
+      ['As correções do plano acumulam?', 'Não. Elas renovam todo mês, no dia em que o plano começou. As **avulsas** não vencem.', 8, 'Redação'],
+      ['Onde ficam os vídeos?', 'Dentro das aulas dos cursos, quando a aula tem vídeo, e em **Gravações**, para as aulas ao vivo gravadas. O vídeo continua de onde você parou.', 9, 'Aulas'],
+      ['Como uso as simulações do Combo?', 'Depois do pagamento, abra **Provas** e comece o **Completo de Humanas**. São duas simulações, no dia em que você quiser. As duas correções de redação ficam em **Redação**.', 10, 'Simulados'],
+    ]]);
+  }
   if (!await feito('treino')) {
     const T = require('./treino'), COL = 'INSERT INTO questoes (area, assunto, enunciado, alternativas, correta, explicacao, licao_id) VALUES ?', f = (q, l) => [q.area, q.assunto, q.enunciado, q.alternativas, q.correta, q.explicacao, l];
     for (const [i, q] of require('./questoes.json').entries()) await c.execute("UPDATE questoes SET assunto = ? WHERE enunciado = ? AND assunto = ''", [T.ASSUNTOS[i], q[1]]);

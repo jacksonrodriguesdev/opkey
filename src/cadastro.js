@@ -113,7 +113,7 @@ T.completar = async c => {
 };
 
 // Sem completar, só ficam livres a conta, o suporte, os pagamentos e a prova que já começou
-const LIVRE = /^(completar|cep|conta.*|meus-dados|suporte|chamado|ajuda|notificacoes.*|assinatura.*|pagamento|recibo|reembolso|pedido|arquivo|figura|simulados-(fazer|responder|resultado)|aparelho|tempo|chamada.*|conversa-json|grupo-json)$/;
+const LIVRE = /^(completar|cep|conta.*|meus-dados|beneficios|suporte|chamado|ajuda|notificacoes.*|assinatura.*|pagamento|recibo|reembolso|pedido|arquivo|figura|simulados-(fazer|responder|resultado)|aparelho|tempo|chamada.*|conversa-json|grupo-json)$/;
 const barra = async c => !V.ehEquipe(c.u) && !LIVRE.test(c.p) && !c.req.get('x-opkey') && (!c.POST || c.p === 'simulados-iniciar') && await falta(c.u);
 
 // ---------- Meu perfil ----------

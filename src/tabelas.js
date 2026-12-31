@@ -69,9 +69,15 @@ module.exports = [
   // provas marcadas por mentores para uma turma
   `CREATE TABLE IF NOT EXISTS provas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, turma_id INT UNSIGNED NOT NULL, titulo VARCHAR(120) NOT NULL, texto VARCHAR(400) NOT NULL DEFAULT '', fonte VARCHAR(8) NOT NULL, ano SMALLINT NULL, parte VARCHAR(8) NOT NULL DEFAULT '', minutos INT NOT NULL, abre DATETIME NOT NULL, fecha DATETIME NOT NULL, gabarito VARCHAR(6) NOT NULL DEFAULT 'fecha', publicada TINYINT NOT NULL DEFAULT 0, encerrada TINYINT NOT NULL DEFAULT 0, por INT UNSIGNED NULL, criado DATETIME NOT NULL, KEY t (turma_id, publicada), KEY f (encerrada, fecha), FOREIGN KEY (turma_id) REFERENCES turmas (id) ON DELETE CASCADE, FOREIGN KEY (por) REFERENCES usuarios (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS prova_questoes (prova_id INT UNSIGNED NOT NULL, ordem INT NOT NULL, questao_id INT UNSIGNED NOT NULL, PRIMARY KEY (prova_id, ordem), FOREIGN KEY (prova_id) REFERENCES provas (id) ON DELETE CASCADE, FOREIGN KEY (questao_id) REFERENCES questoes (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // anotações do mentor sobre o aluno. "visivel" decide se o aluno lê em Meu plano
+  `CREATE TABLE IF NOT EXISTS acompanhamentos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, aluno_id INT UNSIGNED NOT NULL, mentor_id INT UNSIGNED NULL, texto TEXT NOT NULL, visivel TINYINT NOT NULL DEFAULT 1, criado DATETIME NOT NULL, KEY a (aluno_id, id), FOREIGN KEY (aluno_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (mentor_id) REFERENCES usuarios (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
+  ['usuarios', 'responsavel', 'INT UNSIGNED NULL'],
+  ['usuarios', 'ciclo', 'DATETIME NULL'],
+  ['aulas', 'aberta', 'TINYINT NOT NULL DEFAULT 0'],
+  ['simulados', 'passe', 'TINYINT NOT NULL DEFAULT 0'],
   ['perfis', 'pais', "CHAR(2) NOT NULL DEFAULT 'br'"],
   ['perfis', 'provincia', "VARCHAR(60) NOT NULL DEFAULT ''"],
   ['perfis', 'postal', "VARCHAR(16) NOT NULL DEFAULT ''"],
