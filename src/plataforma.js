@@ -71,7 +71,7 @@ r.use(async (req, res, next) => {
 });
 const R = {};
 for (const m of ['estudar', 'aluno', 'provas', 'equipe-provas', 'cadastro', 'acervo', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
-const CD = require('./cadastro').pecas, PEDE = new Set(['painel', 'trilha', 'cursos', 'simulados', 'redacao', 'agenda', 'servicos']);
+const CD = require('./cadastro').pecas;
 const conta = { ...require('./conta').rotas, ...require('./google').rotas, convite: require('./turmas').pecas.convite, confirmar: require('./etapas').pecas.confirmar, 'entrar-codigo': require('./etapas').pecas.entrarCodigo };
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {
@@ -82,7 +82,7 @@ r.use(async (req, res) => {
   if (!Object.hasOwn(R, p)) return c.simples('Página não encontrada', 'Confira o endereço ou volte ao painel.', 404);
   if (!c.u) return req.get('x-opkey') ? res.status(401).end() : c.ir(url('entrar'));
   if (!V.pode(c.u, p)) return c.simples('Acesso restrito', 'Sua conta não tem acesso a esta área.', 403);
-  if (!c.POST && PEDE.has(p) && await CD.falta(c.u)) return c.ir(url('completar'));
+  if (await CD.barra(c)) return c.ir(url('completar'));
   return R[p](c);
 });
 r.use((x, req, res, next) => {

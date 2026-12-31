@@ -72,6 +72,9 @@ module.exports = [
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
+  ['perfis', 'pais', "CHAR(2) NOT NULL DEFAULT 'br'"],
+  ['perfis', 'provincia', "VARCHAR(60) NOT NULL DEFAULT ''"],
+  ['perfis', 'postal', "VARCHAR(16) NOT NULL DEFAULT ''"],
   ['usuarios', 'google_id', 'VARCHAR(40) NULL'],
   ['questoes', 'comando', 'TEXT NULL'],
   ['questoes', 'ano', 'SMALLINT NULL'],

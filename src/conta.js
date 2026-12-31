@@ -45,7 +45,7 @@ T.cadastro = async c => {
   if (c.POST) {
     const s = c.senha('senha'); let er = '';
     if (await bloqueado('cad:' + c.req.ip, 60, 60)) er = 'Muitos cadastros seguidos. Tente mais tarde.';
-    else if (n.length < 2) er = 'Escreva seu nome.';
+    else if (CD.lerNome(n).erro) er = CD.lerNome(n).erro;
     else if (!emailOk(em)) er = 'Confira o e-mail.';
     else if (!senhaOk(s)) er = SENHA;
     else if (er = await CD.recebe(em)) { /* domínio que não recebe e-mail */ }
@@ -53,12 +53,12 @@ T.cadastro = async c => {
     else if (!c.b.aceite) er = 'Leia e aceite os termos para continuar.';
     else {
       await tentativa('cad:' + c.req.ip);
-      try { const r = await db.q('INSERT INTO usuarios (nome, email, senha, aceite, criado) VALUES (?, ?, ?, NOW(), NOW())', [n, em, await hashSenha(s)]); return await chegou(c, { id: r.insertId, nome: n, email: em, papel: 'aluno' }); }
+      try { const r = await db.q('INSERT INTO usuarios (nome, email, senha, aceite, criado) VALUES (?, ?, ?, NOW(), NOW())', [CD.lerNome(n).v, em, await hashSenha(s)]); return await chegou(c, { id: r.insertId, nome: CD.lerNome(n).v, email: em, papel: 'aluno' }); }
       catch (x) { if (x.code !== 'ER_DUP_ENTRY') throw x; er = 'Já existe uma conta com esse e-mail. Entre ou redefina a senha.'; }
     }
     c.aviso(er, 'erro');
   }
-  c.fora('Criar conta grátis', `${GO.botao('Criar conta com o Google')}<form method="post">${c.campo}<label>Nome completo<input name="nome" value="${e(n)}" required maxlength="80" autocomplete="name"></label><label>E-mail<input type="email" name="email" value="${e(em)}" required autocomplete="email" data-email><span data-email-t role="status"></span></label><label>Senha (8 ou mais caracteres)<input type="password" name="senha" minlength="8" maxlength="72" required autocomplete="new-password" data-senha></label><span data-forca role="status"></span><label class="marcar"><input type="checkbox" name="maior" value="1" required> Tenho 18 anos ou mais</label><label class="marcar"><input type="checkbox" name="aceite" value="1" required> <span>Li e aceito os <a href="${url('termos')}" target="_blank">termos de uso</a> e a <a href="${url('privacidade')}" target="_blank">política de privacidade</a></span></label><button class="btn">Criar conta</button></form><p>Já tem conta? <a href="${url('entrar')}">Entrar</a></p><script src="/app/cadastro.js?v=${V.VERSAO}"></script>`);
+  c.fora('Criar conta grátis', `${GO.botao('Criar conta com o Google')}<form method="post">${c.campo}<label>Nome e sobrenome<input name="nome" value="${e(n)}" required maxlength="80" autocomplete="name"></label><label>E-mail<input type="email" name="email" value="${e(em)}" required autocomplete="email" data-email><span data-email-t role="status"></span></label><label>Senha (8 ou mais caracteres)<input type="password" name="senha" minlength="8" maxlength="72" required autocomplete="new-password" data-senha></label><span data-forca role="status"></span><label class="marcar"><input type="checkbox" name="maior" value="1" required> Tenho 18 anos ou mais</label><label class="marcar"><input type="checkbox" name="aceite" value="1" required> <span>Li e aceito os <a href="${url('termos')}" target="_blank">termos de uso</a> e a <a href="${url('privacidade')}" target="_blank">política de privacidade</a></span></label><button class="btn">Criar conta</button></form><p>Já tem conta? <a href="${url('entrar')}">Entrar</a></p><script src="/app/cadastro.js?v=${V.VERSAO}"></script>`);
 };
 T.esqueci = async c => {
   if (dentro(c)) return;

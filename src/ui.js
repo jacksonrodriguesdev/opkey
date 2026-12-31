@@ -82,7 +82,7 @@ const pode = (u, p) => { if (p.startsWith('admin')) return !!u.admin; if (p.star
 const ambientes = u => ['aluno', ...(ehEquipe(u) ? ['equipe'] : []), ...(u.admin ? ['gestao'] : [])];
 const amb = p => p.startsWith('admin') ? 'gestao' : p.startsWith('equipe') ? 'equipe' : 'aluno';
 
-const VERSAO = 19;
+const VERSAO = 20;
 const cabeca = (t, c, tema) => `<!DOCTYPE html><html lang="pt-BR" data-tema="${tema}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>${e(t)} | Opkey</title><link rel="icon" href="/images/icone.svg" type="image/svg+xml"><link rel="manifest" href="/app/opkey.webmanifest"><link rel="apple-touch-icon" href="/images/icone-cheio-512.png"><meta name="theme-color" content="${tema === 'escuro' ? '#17122B' : '#F2F0F8'}"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="/app/app.css?v=${VERSAO}"></head><body class="${c}">`;
 const avisoHtml = v => v ? `<p class="aviso ${v[1] === 'erro' ? 'erro' : 'ok'}" role="status">${ic(v[1] === 'erro' ? 'alerta' : 'certo')}<span>${e(v[0])}</span></p>` : '';
 const marca = h => `<a class="marca" href="${h}"><img src="/images/icone.svg" alt="" width="34" height="34"><b>Opkey</b></a>`;
