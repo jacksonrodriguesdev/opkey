@@ -97,16 +97,6 @@
   // volta do pagamento: confere de novo até confirmar
   if (q('[data-espera]')) { var vz = 0, rel = setInterval(function () { if (D.hidden || window.opkEnviando) return; if (++vz > 60) return clearInterval(rel); fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { if (t.indexOf('data-espera') < 0) location.reload(); }).catch(function () {}); }, 12000); }
 
-  // simulado: uma questão por vez, com mapa ao lado
-  var f = D.getElementById('prova'); if (!f) return;
-  var qsn = qa('fieldset', f), atual = 0, ps = q('.passa', f);
-  function vai(i, foca) { atual = Math.max(0, Math.min(qsn.length - 1, i)); qsn.forEach(function (x, k) { x.hidden = k !== atual; }); qa('.mapa a').forEach(function (a, k) { if (k === atual) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); q('[data-passa="-1"]', ps).disabled = !atual; q('[data-passa="1"]', ps).disabled = atual === qsn.length - 1; if (foca) { scrollTo(0, 0); var r = q('input:checked', qsn[atual]) || q('input', qsn[atual]); r.focus({ preventScroll: true }); } }
-  ps.hidden = false; qa('[data-passa]', ps).forEach(function (b) { b.addEventListener('click', function () { vai(atual + +b.dataset.passa, true); }); });
-  qa('.mapa a').forEach(function (a, k) { a.addEventListener('click', function (e) { e.preventDefault(); vai(k, true); }); });
-  var tp = D.getElementById('tempo'), ate = Date.now() + tp.dataset.resta * 1000, fe = D.getElementById('feitas'), fa = D.getElementById('falta'), total = qa('fieldset', f).length, foi = false;
-  function marca() { var n = 0; qa('fieldset', f).forEach(function (x) { var r = !!q('input[type=radio]:checked', x), v = q('[data-revisar]', x), m = q('.mapa a[href="#' + x.id + '"]'); if (r) n++; m.classList.toggle('resp', r); m.classList.toggle('rev', v.checked); }); fe.textContent = n; return n; }
-  function tique() { var s = Math.max(0, Math.round((ate - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; tp.textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); tp.classList.toggle('pouco', s < 120); if (!s && !foi) { foi = true; f.submit(); } }
-  f.addEventListener('change', function (e) { marca(); fa.textContent = ''; var o = e.target.closest('fieldset').dataset.o, d = e.target.type === 'radio' ? { o: o, r: e.target.value } : { o: o, v: e.target.checked ? 1 : 0 }; enviar(f.dataset.salvar, d).catch(function () { fa.textContent = 'Sem conexão. Suas respostas serão enviadas ao finalizar.'; }); });
-  f.addEventListener('submit', function (e) { var n = marca(); if (n < total && !f.dataset.avisou) { e.preventDefault(); f.dataset.avisou = 1; fa.textContent = (total - n === 1 ? 'Falta 1 questão. ' : 'Faltam ' + (total - n) + ' questões. ') + 'Toque em finalizar de novo para corrigir assim mesmo.'; } });
-  marca(); tique(); setInterval(tique, 1000); var pri = qsn.findIndex(function (x) { return !q('input[type=radio]:checked', x); }); vai(pri < 0 ? 0 : pri);
+  // resolução pedida ao tutor, em qualquer lista de questões corrigidas
+  D.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-resolve-b]'); if (!b) return; var c = b.closest('[data-resolve]'), er = q('.mini', c) || c.appendChild(el('p', 'mini depois')); b.disabled = true; er.textContent = 'Preparando a resolução. Leva alguns segundos…'; enviar('/app/resolucao', { id: c.dataset.resolve }).then(function (r) { return r.json(); }).then(function (j) { if (!j.html) throw new Error(j.erro); c.outerHTML = j.html; }).catch(function (x) { b.disabled = false; er.textContent = x.message && !/fetch|JSON/i.test(x.message) ? x.message : 'Sem conexão. Tente de novo.'; }); });
 })();
