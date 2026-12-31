@@ -20,7 +20,7 @@ r.use((req, res, next) => {
 r.get('/saude', async (req, res) => {
   const ok = await db.preparar() && await db.ping() !== null;
   const f = [...(process.env.DATABASE_URL ? [] : ['DATABASE_URL']), 'ADMIN_EMAIL', 'ADMIN_SENHA', 'RESEND_API_KEY', 'EMAIL_REMETENTE', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY', 'BUNNY_LIBRARY_ID', 'BUNNY_API_KEY', 'BUNNY_TOKEN_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].filter(k => !process.env[k]);
-  res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || 'nao_respondeu', variaveis_vazias: f });
+  res.status(ok ? 200 : 503).json({ banco: ok ? 'ok' : 'sem conexão', motivo: ok ? undefined : db.situacao().erro || 'nao_respondeu', apresentacao: ok ? await require('./exemplos').situacao().then(s => s.andando ? 'montando' : s.feito ? 'pronta' : 'vazia').catch(() => 'erro') : undefined, variaveis_vazias: f });
 });
 const fora = V.fora, ME = require('./regras').meus;
 const GR = '(SELECT COUNT(*) FROM grupo_pessoas gp WHERE gp.usuario_id = ? AND gp.silencio = 0 AND EXISTS (SELECT 1 FROM grupo_msgs gm WHERE gm.grupo_id = gp.grupo_id AND gm.id > gp.leu AND gm.apagada = 0 AND NOT gm.autor_id <=> gp.usuario_id))';

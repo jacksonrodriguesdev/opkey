@@ -41,6 +41,7 @@ module.exports = async c => {
     const [l] = await c.execute("SELECT id FROM licoes WHERE titulo = ? AND video = '' AND video_id IS NULL ORDER BY id LIMIT 1", [t]); if (!l.length) continue;
     const [v] = await c.execute("INSERT INTO videos (titulo, area, origem, link, status, duracao, criado, atualizado) VALUES (?, ?, 'site', ?, 'pronto', ?, NOW(), NOW())", [t, a, k, require('../videos/lista.json')[k] || 0]); await c.execute('UPDATE licoes SET video_id = ? WHERE id = ?', [v.insertId, l[0].id]);
   }
+  if (!await feito('conteudo_novo')) await require('./conteudo').semear(c, require('./exemplos').VIDEOS);
   if (!await feito('ajuda_direitos')) {
     // só troca o texto que a equipe não mexeu
     for (const [t, de, para] of [['Como funciona a conta grátis?', AJUDA[0][1], 'A conta não vence e não pede cartão. Você faz um simulado rápido por dia, estuda o curso **TCC sem travar** inteiro, abre as aulas de demonstração dos outros cursos, vê os exemplos comentados de redação e TCC e escreve rascunhos à vontade. Tudo o que está liberado aparece em **Meu plano**.'], ['Quanto tempo leva a correção da redação?', AJUDA[3][1], 'Até **48 horas** depois do envio. A data aparece na própria redação, e você recebe uma notificação quando a devolutiva é publicada.']]) await c.execute('UPDATE ajuda SET texto = ? WHERE titulo = ? AND texto = ?', [para, t, de]);
