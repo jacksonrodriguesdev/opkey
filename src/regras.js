@@ -34,7 +34,7 @@ async function correcoesLivres(u, c = db) {
   return { plano: Math.max(0, l - usadas), avulsas: u.creditos, total: l, renova: sql(m(k + 1)) };
 }
 // Serviços longos também dão conversa direta com um mentor, enquanto o pedido está em andamento
-const PEDIDO_MENTOR = col => `EXISTS (SELECT 1 FROM pedidos pm JOIN servicos sm ON sm.id = pm.servico_id WHERE pm.usuario_id = ${col} AND pm.pago_em IS NOT NULL AND pm.devolvido IS NULL AND pm.status IN ('pago', 'em_andamento', 'entregue') AND sm.slug IN ('acompanhamento', 'mentoria-tcc', 'intensivo-tcc'))`;
+const PEDIDO_MENTOR = col => `EXISTS (SELECT 1 FROM pedidos pm JOIN servicos sm ON sm.id = pm.servico_id WHERE pm.usuario_id = ${col} AND pm.pago_em IS NOT NULL AND pm.devolvido IS NULL AND pm.status IN ('pago', 'em_andamento', 'entregue') AND sm.slug IN ('acompanhamento', 'mentoria-tcc', 'intensivo-tcc', 'aula-particular'))`;
 const comMentor = async u => pago(u) || !!Number(await db.valor('SELECT ' + PEDIDO_MENTOR('?'), [u.id]));
 // Combo Simulado: duas provas completas para quem não assina
 const passes = async (uid, c = db) => Math.max(0, 2 * await c.valor("SELECT COUNT(*) FROM pedidos p JOIN servicos s ON s.id = p.servico_id WHERE p.usuario_id = ? AND s.slug = 'combo-simulado' AND p.pago_em IS NOT NULL AND p.devolvido IS NULL AND p.status <> 'cancelado'", [uid]) - await c.valor('SELECT COUNT(*) FROM simulados WHERE usuario_id = ? AND passe = 1', [uid]));

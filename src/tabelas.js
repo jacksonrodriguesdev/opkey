@@ -73,9 +73,12 @@ module.exports = [
   `CREATE TABLE IF NOT EXISTS acompanhamentos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, aluno_id INT UNSIGNED NOT NULL, mentor_id INT UNSIGNED NULL, texto TEXT NOT NULL, visivel TINYINT NOT NULL DEFAULT 1, criado DATETIME NOT NULL, KEY a (aluno_id, id), FOREIGN KEY (aluno_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (mentor_id) REFERENCES usuarios (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   // autorização do Google Meet de cada pessoa da equipe, cifrada
   `CREATE TABLE IF NOT EXISTS meet_contas (usuario_id INT UNSIGNED PRIMARY KEY, autorizacao TEXT NOT NULL, criado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // aulas particulares, uma linha por pedido, do começo ao resumo
+  `CREATE TABLE IF NOT EXISTS particulares (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, aluno_id INT UNSIGNED NOT NULL, mentor_id INT UNSIGNED NULL, categoria VARCHAR(30) NOT NULL, assunto VARCHAR(140) NOT NULL, detalhe TEXT NULL, preferencia VARCHAR(160) NOT NULL DEFAULT '', quando DATETIME NULL, duracao SMALLINT NOT NULL DEFAULT 60, link VARCHAR(200) NOT NULL DEFAULT '', status VARCHAR(12) NOT NULL DEFAULT 'pedida', resumo TEXT NULL, nota TINYINT NULL, criado DATETIME NOT NULL, atualizado DATETIME NOT NULL, KEY a (aluno_id, status), KEY m (mentor_id, status, quando), KEY q (status, quando), FOREIGN KEY (aluno_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (mentor_id) REFERENCES usuarios (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
+  ['usuarios', 'especialidade', "VARCHAR(120) NOT NULL DEFAULT ''"],
   ['usuarios', 'responsavel', 'INT UNSIGNED NULL'],
   ['usuarios', 'ciclo', 'DATETIME NULL'],
   ['aulas', 'aberta', 'TINYINT NOT NULL DEFAULT 0'],

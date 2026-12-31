@@ -10,7 +10,7 @@ const mail = require('./email');
 const r = express.Router();
 const HTTPS = U.site().startsWith('https://');
 const AS = path.join(__dirname, '..', 'assets');
-for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js', 'prova.js', 'cadastro.js', 'sala.js', 'sw.js', 'opkey.webmanifest']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
+for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js', 'prova.js', 'cadastro.js', 'sala.js', 'driver.js', 'driver.css', 'tour.js', 'tour.css', 'tour-site.js', 'sw.js', 'opkey.webmanifest']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
 
 r.use((req, res, next) => {
   res.set({ 'X-Frame-Options': 'DENY', ...(HTTPS ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), 'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.bunnycdn.com" + (process.env.BUNNY_URL_TESTE ? ' ' + process.env.BUNNY_URL_TESTE : '') + "; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mediadelivery.net https://iframe.mediadelivery.net" + (process.env.BUNNY_PLAYER_TESTE ? ' ' + process.env.BUNNY_PLAYER_TESTE : '') + "; frame-ancestors 'none'; base-uri 'none'" });
@@ -51,12 +51,12 @@ r.use(async (req, res, next) => {
   c.aviso = (t, k = 'ok') => { c.novo = [t, k]; };
   c.ir = u => { if (c.novo) res.cookie('opk_aviso', Buffer.from(JSON.stringify(c.novo)).toString('base64url'), OP); res.redirect(303, u); };
   c.usar = () => { if (c.av) res.clearCookie('opk_aviso', OP); return c.novo || c.av; };
-  c.fora = (t, h, st, o = {}) => res.status(st || 200).send(fora(t, h, c.usar(), { tema: c.tema, ...o }));
+  c.fora = (t, h, st, o = {}) => res.status(st || 200).send(fora(t, h, c.usar(), { tema: c.tema, tour: st && st >= 400 ? '' : c.p, ...o }));
   c.simples = (t, x, st = 200) => c.fora(t, `<p>${e(x)}</p><p><a class="btn" href="/app/">Voltar</a></p>`, st);
   c.pagina = async (t, h, o = {}) => {
     const n = await db.um('SELECT COALESCE(SUM(lida IS NULL), 0) n, COALESCE(MAX(id), 0) m FROM notificacoes WHERE usuario_id = ?', [c.u.id]); c.sino = Number(n.n); c.ultima = n.m;
     if (V.amb(c.p) === 'aluno') c.contas = await db.um(`SELECT (SELECT COUNT(*) FROM revisoes WHERE usuario_id = ? AND proxima <= CURDATE()) revisoes, (SELECT COUNT(*) FROM atividades a LEFT JOIN entregas e ON e.atividade_id = a.id AND e.usuario_id = ? WHERE a.publicada = 1 AND (a.prazo IS NULL OR a.prazo >= CURDATE()) AND (e.id IS NULL OR e.status = 'refazer') AND IF(a.turma_id IS NULL, a.acesso = 'gratis' OR ?, EXISTS (SELECT 1 FROM turma_pessoas tp WHERE tp.turma_id = a.turma_id AND tp.usuario_id = ?))) atividades, (SELECT COUNT(*) FROM conversas k WHERE k.aluno_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.aluno_leu AND m.autor_id = k.mentor_id)) + ${GR} conversas`, [c.u.id, c.u.id, require('./regras').pago(c.u) ? 1 : 0, c.u.id, c.u.id, c.u.id]);
-    if (V.amb(c.p) === 'equipe') c.contas = await db.um(`SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL${ME(c.u, 'usuario_id')}) duvidas, (SELECT COUNT(*) FROM entregas WHERE status = 'recebida'${ME(c.u, 'usuario_id')}) entregas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos, (SELECT COUNT(*) FROM conversas k WHERE k.mentor_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.mentor_leu AND m.autor_id = k.aluno_id)) + ${GR} conversas`, [c.u.id, c.u.id]);
+    if (V.amb(c.p) === 'equipe') c.contas = await db.um(`SELECT (SELECT COUNT(*) FROM redacoes WHERE status = 'enviada') redacoes, (SELECT COUNT(*) FROM duvidas WHERE respondida IS NULL${ME(c.u, 'usuario_id')}) duvidas, (SELECT COUNT(*) FROM entregas WHERE status = 'recebida'${ME(c.u, 'usuario_id')}) entregas, (SELECT COUNT(*) FROM chamados WHERE status = 'aberto') chamados, (SELECT COUNT(*) FROM pedidos WHERE status IN ('pago', 'orcamento')) pedidos, (SELECT COUNT(*) FROM particulares WHERE status = 'pedida' AND (mentor_id IS NULL OR mentor_id = ?)) particulares, (SELECT COUNT(*) FROM conversas k WHERE k.mentor_id = ? AND EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa_id = k.id AND m.id > k.mentor_leu AND m.autor_id = k.aluno_id)) + ${GR} conversas`, [c.u.id, c.u.id, c.u.id]);
     res.send(V.casca(c, t, h, o));
   };
   c.entrar = async (u, limparOutras) => {
@@ -73,7 +73,7 @@ r.use(async (req, res, next) => {
   next();
 });
 const R = {};
-for (const m of ['estudar', 'aluno', 'acompanha', 'apresentacao', 'chamadas', 'provas', 'equipe-provas', 'cadastro', 'acervo', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+for (const m of ['estudar', 'aluno', 'acompanha', 'apresentacao', 'chamadas', 'particulares', 'provas', 'equipe-provas', 'cadastro', 'acervo', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
 const CD = require('./cadastro').pecas;
 const conta = { ...require('./apresentacao').pecas.fora, ...require('./conta').rotas, ...require('./google').rotas, convite: require('./turmas').pecas.convite, confirmar: require('./etapas').pecas.confirmar, 'entrar-codigo': require('./etapas').pecas.entrarCodigo };
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
