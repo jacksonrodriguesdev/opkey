@@ -13,7 +13,7 @@ async function escrever(saida) { // uma linha por vez, para não encher a memór
   const poe = async s => { if (quebrou) throw quebrou; if (!z.write(s)) await Promise.race([once(z, 'drain'), new Promise(k => saida.once('close', k))]); }; let linhas = 0;
   try {
     await con.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
-    const ts = (await con.query("SELECT TABLE_NAME t FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME"))[0].map(x => x.t);
+    const ts = (await con.query("SELECT TABLE_NAME t FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME NOT LIKE 'demo\\_%' ORDER BY TABLE_NAME"))[0].map(x => x.t);
     await poe(`-- Opkey, cópia de ${sql(Date.now())}\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n`);
     for (const t of ts) {
       const id = mysql.escapeId(t); await poe(`\nDROP TABLE IF EXISTS ${id};\n${(await con.query('SHOW CREATE TABLE ' + id))[0][0]['Create Table']};\n`); if (SEM.has(t)) continue;

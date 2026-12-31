@@ -6,7 +6,9 @@ const { planos, planoDe, cupomGasto } = require('./regras');
 const { notificar, equipe } = require('./notificar');
 const nomeDe = async uid => await db.valor('SELECT nome FROM usuarios WHERE id = ?', [uid]);
 const env = process.env;
+const D = require('./demo'), paradas = new Set();
 async function mp(metodo, caminho, corpo, chave) {
+  if (D.ativo()) { const id = decodeURIComponent(caminho.split('/').pop().split('?')[0]); if (metodo === 'PUT') { paradas.add(id); return {}; } if (metodo === 'GET' && caminho.startsWith('/preapproval/')) return { id, status: paradas.has(id) ? 'cancelled' : 'authorized', auto_recurring: { transaction_amount: 1e6 } }; return caminho.endsWith('/refunds') ? {} : null; } // na apresentação nada sai daqui
   try {
     const r = await fetch((env.MP_URL_TESTE || 'https://api.mercadopago.com') + caminho, { method: metodo, signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + env.MP_ACCESS_TOKEN, 'Content-Type': 'application/json', ...(metodo === 'POST' ? { 'X-Idempotency-Key': chave || crypto.randomUUID() } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
     if (!r.ok) { console.error(`Opkey MP ${metodo} ${caminho.split('?')[0]}: HTTP ${r.status}`); return null; }
@@ -27,6 +29,7 @@ async function criarAssinatura(u, k, valor, cupomId, emailMp) {
   const p = { ...(await planos())[k] }; if (valor) p.valor = valor;
   const sd = await saldoDias(u, k), ini = sd ? (planoDe(u) === k && !await assinaturaAtiva(u.id) ? ts(u.plano_ate) : Date.now() + sd * DIA) : 0;
   const id = (await db.q("INSERT INTO assinaturas (usuario_id, plano, valor, status, cupom_id, inicio, criado) VALUES (?, ?, ?, 'pending', ?, ?, NOW())", [u.id, k, p.valor, cupomId || null, ini ? sql(ini) : null])).insertId;
+  if (D.ativo()) { await db.q('UPDATE assinaturas SET mp_id = ? WHERE id = ?', ['ex-n' + id, id]); return url('demo-pagar', { ref: 'assina-' + id }); }
   const r = await mp('POST', '/preapproval', { reason: 'Opkey: ' + p.nome, external_reference: 'opkey-' + id, payer_email: emailMp || u.email_mp || u.email, back_url: site() + '/app/assinatura?volta=1', auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: Number(p.valor.toFixed(2)), currency_id: 'BRL', ...(ini ? { start_date: new Date(ini).toISOString() } : {}) }, status: 'pending' });
   if (!r?.id || !r.init_point) { await db.q("UPDATE assinaturas SET status = 'erro' WHERE id = ?", [id]); return null; }
   await db.q('UPDATE assinaturas SET mp_id = ? WHERE id = ?', [r.id, id]);
@@ -88,6 +91,7 @@ function assinaturaValida(assin, reqId, id) { // confere o x-signature
 // ---------- Pagamento único: Pix, cartão ou boleto ----------
 const MEIO = r => ({ pix: 'Pix', bank_transfer: 'Pix', credit_card: 'cartão', debit_card: 'cartão de débito', ticket: 'boleto', account_money: 'saldo Mercado Pago', prepaid_card: 'cartão pré-pago' }[r.payment_method_id] || { bank_transfer: 'Pix', credit_card: 'cartão', debit_card: 'cartão de débito', ticket: 'boleto', account_money: 'saldo Mercado Pago', prepaid_card: 'cartão pré-pago' }[r.payment_type_id] || '');
 async function abrirCheckout(u, { ref, item, nome, valor, volta, parcelas }) {
+  if (D.ativo()) return url('demo-pagar', { ref });
   const f = new Date(Date.now() + 3 * DIA).toISOString(), r = await mp('POST', '/checkout/preferences', { items: [{ id: String(item), title: ('Opkey: ' + nome).slice(0, 250), quantity: 1, currency_id: 'BRL', unit_price: Number(Number(valor).toFixed(2)) }], payer: { email: u.email }, external_reference: ref, statement_descriptor: 'OPKEY', back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved', payment_methods: { installments: parcelas }, expires: true, expiration_date_to: f, date_of_expiration: f });
   return r?.init_point || null;
 }
@@ -195,6 +199,12 @@ async function pagoPedido(id, mpId, meio) { // confirma o pagamento e avisa os d
   await equipe(['mentor', 'atendimento'], { categoria: 'suporte', titulo: 'Pedido pago: ' + p.nome, texto: `${await nomeDe(p.usuario_id) || 'Cliente'}. Já pode começar.`, link: '/app/equipe-pedido?id=' + id, botao: 'Abrir pedido', icone: 'pedido', chave: 'pedido-pago-eq:' + id });
   return true;
 }
+async function simular(t, x, meio) { // só na apresentação
+  if (!D.ativo()) return; const id = 'ex' + Date.now(), k = { Pix: 'pix', cartão: 'credit_card', boleto: 'ticket' }[meio] || 'pix';
+  if (t === 'compra') await liberar(x.id, { id, transaction_amount: x.valor, payment_method_id: k }); else if (t === 'pedido') await pagoPedido(x.id, id, meio || 'Pix');
+  else if (x.status === 'pending') { const fim = sql(mais(Date.now(), 1)); await db.q("UPDATE assinaturas SET status = 'authorized', pago_ate = ?, atualizado = NOW() WHERE id = ?", [fim, x.id]); await db.q("INSERT INTO pagamentos (usuario_id, assinatura_id, mp_id, pagamento_id, valor, status, nome, meio, criado) VALUES (?, ?, ?, ?, ?, 'approved', ?, 'cartão', NOW())", [x.usuario_id, x.id, 'pay-' + id, id, x.valor, (await planos())[x.plano].nome]); await db.q('UPDATE usuarios SET plano = ?, plano_ate = ? WHERE id = ?', [x.plano, fim, x.usuario_id]); }
+  await require('./acompanha').pecas.distribuir();
+}
 const marca = k => db.q('REPLACE INTO ajustes VALUES (?, ?)', [k, sql(Date.now())]);
 async function webhook(req, res) {
   const id = String(req.query['data.id'] || ''), tipo = req.query.type || req.query.topic;
@@ -222,4 +232,4 @@ async function pendencias() {
   await add('Mais de uma renovação ativa', `SELECT u.id, u.nome, CONCAT(COUNT(*), ' assinaturas') oque FROM assinaturas x ${U} WHERE x.status = 'authorized' GROUP BY u.id, u.nome HAVING COUNT(*) > 1 LIMIT 50`);
   return l;
 }
-module.exports = { pendencias, saldoDias, comprar, procurar, devolver, conta, conferir, criarAssinatura, sincronizar, reconciliar, cancelarAssinatura, assinaturaAtiva, webhook, pagarPedido, pagoPedido };
+module.exports = { simular, pendencias, saldoDias, comprar, procurar, devolver, conta, conferir, criarAssinatura, sincronizar, reconciliar, cancelarAssinatura, assinaturaAtiva, webhook, pagarPedido, pagoPedido };

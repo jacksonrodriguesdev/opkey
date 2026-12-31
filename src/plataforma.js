@@ -4,12 +4,13 @@ const db = require('./banco');
 const U = require('./util');
 const { e, url, token, igual } = U;
 const V = require('./ui');
+const D = require('./demo');
 const arquivos = require('./arquivos');
 const mail = require('./email');
 const r = express.Router();
 const HTTPS = U.site().startsWith('https://');
 const AS = path.join(__dirname, '..', 'assets');
-for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js', 'prova.js', 'cadastro.js', 'sw.js', 'opkey.webmanifest']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
+for (const f of ['app.css', 'app.js', 'conversa.js', 'envio.js', 'prova.js', 'cadastro.js', 'sala.js', 'sw.js', 'opkey.webmanifest']) r.get('/' + f, (q, s) => s.sendFile(path.join(AS, f), { cacheControl: false, headers: { 'Cache-Control': 'no-cache' } }));
 
 r.use((req, res, next) => {
   res.set({ 'X-Frame-Options': 'DENY', ...(HTTPS ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), 'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.bunnycdn.com" + (process.env.BUNNY_URL_TESTE ? ' ' + process.env.BUNNY_URL_TESTE : '') + "; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mediadelivery.net https://iframe.mediadelivery.net" + (process.env.BUNNY_PLAYER_TESTE ? ' ' + process.env.BUNNY_PLAYER_TESTE : '') + "; frame-ancestors 'none'; base-uri 'none'" });
@@ -31,16 +32,18 @@ r.post('/webhook/descadastro', async (q, s) => { const { u, c, t } = q.query; if
 r.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 3000 }));
 
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x.length === 2));
+// Quem abriu o link de apresentação passa a usar as tabelas de exemplo, do começo ao fim do pedido
+r.use(async (req, res, next) => { const p = cookies(req).opk_demo; if (p && await D.valido(p) && (await require('./exemplos').situacao()).feito) return D.dentro(next); next(); });
 const OP = { httpOnly: true, sameSite: 'lax', secure: HTTPS, path: '/' };
 r.use(async (req, res, next) => {
-  const ck = cookies(req), c = { req, res, POST: req.method === 'POST', p: req.path.slice(1), q: req.query, b: req.body || {} };
+  const ck = cookies(req), SES = D.ativo() ? 'opk_sessao_d' : 'opk_sessao', c = { req, res, POST: req.method === 'POST', p: req.path.slice(1), q: req.query, b: req.body || {} };
   c.id = Number.parseInt(c.q.id, 10) || 0;
   c.csrf = /^[a-f0-9]{64}$/.test(ck.opk_csrf || '') ? ck.opk_csrf : token(32);
   if (c.csrf !== ck.opk_csrf) res.cookie('opk_csrf', c.csrf, OP);
   c.campo = `<input type="hidden" name="csrf" value="${c.csrf}">`;
   c.post = (k, max = 500) => typeof c.b[k] === 'string' ? [...c.b[k].trim()].slice(0, max).join('') : '';
   c.senha = k => typeof c.b[k] === 'string' ? c.b[k] : '';
-  c.sid = /^[a-f0-9]{64}$/.test(ck.opk_sessao || '') ? db.sha(ck.opk_sessao) : null;
+  c.sid = /^[a-f0-9]{64}$/.test(ck[SES] || '') ? db.sha(ck[SES]) : null;
   c.u = c.sid ? await db.um('SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.id = ? AND s.expira > NOW()', [c.sid]) : null;
   c.tema = ck.opk_tema === 'escuro' ? 'escuro' : 'claro'; c.pg = Math.max(1, Number.parseInt(c.q.pg, 10) || 1);
   c.convite = /^[a-f0-9]{16,40}$/.test(ck.opk_convite || '') ? ck.opk_convite : ''; c.guardar = v => v ? res.cookie('opk_convite', v, { ...OP, maxAge: 2 * 864e5 }) : res.clearCookie('opk_convite', OP); c.depois = () => c.convite ? url('convite', { c: c.convite }) : '';
@@ -59,9 +62,9 @@ r.use(async (req, res, next) => {
   c.entrar = async (u, limparOutras) => {
     if (limparOutras) await db.q('DELETE FROM sessoes WHERE usuario_id = ?', [u.id]); else if (c.sid) await db.q('DELETE FROM sessoes WHERE id = ?', [c.sid]);
     const t = token(32); await db.q('INSERT INTO sessoes (id, usuario_id, expira) VALUES (?, ?, NOW() + INTERVAL 14 DAY)', [db.sha(t), u.id]);
-    await db.q('UPDATE usuarios SET ultimo = NOW() WHERE id = ?', [u.id]); res.cookie('opk_sessao', t, { ...OP, maxAge: 14 * 864e5 });
+    await db.q('UPDATE usuarios SET ultimo = NOW() WHERE id = ?', [u.id]); res.cookie(SES, t, { ...OP, maxAge: 14 * 864e5 });
   };
-  c.sair = async () => { if (c.sid) await db.q('DELETE FROM sessoes WHERE id = ?', [c.sid]); res.clearCookie('opk_sessao', OP); };
+  c.sair = async () => { if (c.sid) await db.q('DELETE FROM sessoes WHERE id = ?', [c.sid]); res.clearCookie(SES, OP); };
   c.csrfOk = v => igual(c.csrf, v || '');
   req.c = c;
   if (!['GET', 'HEAD', 'POST'].includes(req.method)) return res.status(405).end();
@@ -70,17 +73,18 @@ r.use(async (req, res, next) => {
   next();
 });
 const R = {};
-for (const m of ['estudar', 'aluno', 'acompanha', 'provas', 'equipe-provas', 'cadastro', 'acervo', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
+for (const m of ['estudar', 'aluno', 'acompanha', 'apresentacao', 'chamadas', 'provas', 'equipe-provas', 'cadastro', 'acervo', 'cursos', 'apoio', 'equipe', 'admin', 'video', 'conversa', 'turmas', 'etapas', 'push', 'sistema']) for (const [k, f] of Object.entries(require('./' + m))) { if (R[k]) throw new Error('rota repetida: ' + k); R[k] = f; }
 const CD = require('./cadastro').pecas;
-const conta = { ...require('./conta').rotas, ...require('./google').rotas, convite: require('./turmas').pecas.convite, confirmar: require('./etapas').pecas.confirmar, 'entrar-codigo': require('./etapas').pecas.entrarCodigo };
+const conta = { ...require('./apresentacao').pecas.fora, ...require('./conta').rotas, ...require('./google').rotas, convite: require('./turmas').pecas.convite, confirmar: require('./etapas').pecas.confirmar, 'entrar-codigo': require('./etapas').pecas.entrarCodigo };
 const ANTIGAS = { evolucao: 'desempenho', aulas: 'agenda', 'admin-redacoes': 'equipe-redacoes', 'admin-aulas': 'equipe-aulas', 'admin-questoes': 'equipe-questoes' };
 r.use(async (req, res) => {
   const c = req.c, p = c.p;
-  if (!p) return c.ir(url(c.u ? (c.u.admin ? 'admin' : V.ehEquipe(c.u) ? 'equipe' : 'painel') : 'entrar'));
+  if (!p) return c.ir(url(D.ativo() && !c.u ? 'demo-entrar' : c.u ? (c.u.admin ? 'admin' : V.ehEquipe(c.u) ? 'equipe' : 'painel') : 'entrar'));
+  if (D.ativo() && (D.FECHADAS.test(p) || /^(entrar|cadastro|esqueci|redefinir|sair)$/.test(p) || (p === 'conta' && c.POST && /^(senha|excluir|email|dados)$/.test(c.post('acao'))))) { if (!c.u || /^(entrar|cadastro|esqueci|redefinir|sair)$/.test(p)) return c.ir(url('demo-entrar')); c.aviso('Esta parte fica desligada na apresentação.', 'erro'); return c.ir(url(c.u.admin ? 'admin' : V.ehEquipe(c.u) ? 'equipe' : 'painel')); }
   if (Object.hasOwn(conta, p)) return conta[p](c);
   if (Object.hasOwn(ANTIGAS, p)) return c.ir(url(ANTIGAS[p]));
   if (!Object.hasOwn(R, p)) return c.simples('Página não encontrada', 'Confira o endereço ou volte ao painel.', 404);
-  if (!c.u) return req.get('x-opkey') ? res.status(401).end() : c.ir(url('entrar'));
+  if (!c.u) return req.get('x-opkey') ? res.status(401).end() : c.ir(url(D.ativo() ? 'demo-entrar' : 'entrar'));
   if (!V.pode(c.u, p)) return c.simples('Acesso restrito', 'Sua conta não tem acesso a esta área.', 403);
   if (await CD.barra(c)) return c.ir(url('completar'));
   return R[p](c);

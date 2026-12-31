@@ -39,7 +39,7 @@ const comMentor = async u => pago(u) || !!Number(await db.valor('SELECT ' + PEDI
 // Combo Simulado: duas provas completas para quem não assina
 const passes = async (uid, c = db) => Math.max(0, 2 * await c.valor("SELECT COUNT(*) FROM pedidos p JOIN servicos s ON s.id = p.servico_id WHERE p.usuario_id = ? AND s.slug = 'combo-simulado' AND p.pago_em IS NOT NULL AND p.devolvido IS NULL AND p.status <> 'cancelado'", [uid]) - await c.valor('SELECT COUNT(*) FROM simulados WHERE usuario_id = ? AND passe = 1', [uid]));
 async function empresaOk() { const a = await ajustes(); return !!(a.empresa_nome && a.empresa_doc && a.empresa_endereco && a.empresa_email); }
-const vendaAberta = async () => !!(env.MP_ACCESS_TOKEN && env.MP_WEBHOOK_SECRET) && await empresaOk();
+const vendaAberta = async () => require('./demo').ativo() || !!(env.MP_ACCESS_TOKEN && env.MP_WEBHOOK_SECRET) && await empresaOk();
 
 const marcarDia = uid => db.q('INSERT IGNORE INTO atividade (usuario_id, dia) VALUES (?, CURDATE())', [uid]);
 const dia = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return sql(d, false); };

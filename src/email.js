@@ -25,7 +25,7 @@ function html(m, baixa) {
 const texto = (m, baixa) => `${m.titulo}\n\n${(m.texto || '').replace(/\*\*/g, '')}${m.codigo ? '\n\nCódigo: ' + m.codigo : ''}${m.link ? '\n\n' + abs(m.link) : ''}\n\nOpkey${baixa ? '\nNão receber mais: ' + baixa : ''}`;
 
 // m = { usuario_id, para, categoria, origem, assunto, titulo, texto, link, botao, codigo, campanha_id }
-const enfileirar = (m, c = db) => c.q("INSERT INTO emails (usuario_id, para, categoria, origem, campanha_id, assunto, corpo, proximo, criado) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())", [m.usuario_id || null, m.para, m.categoria, m.origem || '', m.campanha_id || null, String(m.assunto || m.titulo).replace(/[\r\n]+/g, ' ').slice(0, 200), JSON.stringify({ titulo: m.titulo, texto: m.texto, link: m.link || '', botao: m.botao || '', codigo: m.codigo || '' })]);
+const enfileirar = (m, c = db) => require('./demo').ativo() ? null : c.q("INSERT INTO emails (usuario_id, para, categoria, origem, campanha_id, assunto, corpo, proximo, criado) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())", [m.usuario_id || null, m.para, m.categoria, m.origem || '', m.campanha_id || null, String(m.assunto || m.titulo).replace(/[\r\n]+/g, ' ').slice(0, 200), JSON.stringify({ titulo: m.titulo, texto: m.texto, link: m.link || '', botao: m.botao || '', codigo: m.codigo || '' })]);
 const FIXAS = ['seguranca', 'pagamentos']; // não têm descadastro
 let rodando = false;
 async function processar(limite = 20) {

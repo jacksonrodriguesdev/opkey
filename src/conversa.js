@@ -6,6 +6,7 @@ const V = require('./ui');
 const arquivos = require('./arquivos');
 const VD = require('./video').pecas;
 const { notificar, equipe, auditar } = require('./notificar');
+const D = require('./demo');
 const { ic } = V, env = process.env, T = {};
 const primeiro = n => String(n || '').split(' ')[0];
 const ehMentor = u => V.pode(u, 'equipe-conversas');
@@ -51,9 +52,10 @@ const TU = () => require('./turmas').pecas;
 const fichas = (ks, l, at, gs = []) => `<nav class="fichas" aria-label="Conversas">${[...ks.map(k => ({ href: linkDe(k, l), chave: 'c' + k.id, nome: l === 'aluno' ? k.mentor : k.aluno, ult: k.ult || 'Conversa nova', atualizado: k.atualizado, novas: k.novas })), ...gs].sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado))).map(k => `<a href="${k.href}"${k.chave === at ? ' aria-current="page"' : ''}><b>${k.grupo ? ic('usuarios') : ''}${e(k.nome)}</b><span>${e(String(k.ult).slice(0, 60))}</span><span class="sl"><span>${quando(k.atualizado)}</span>${Number(k.novas) && k.chave !== at ? V.selo('roxo', `${k.novas} ${Number(k.novas) === 1 ? 'nova' : 'novas'}`) : ''}</span></a>`).join('')}</nav>`;
 const ladoTodo = async (u, at) => { const l = V.ehEquipe(u) ? 'mentor' : 'aluno'; return fichas(await lista(u, l), l, at, await TU().meusGrupos(u)); };
 // Formulários de link do Meet e de vídeo, iguais na conversa e no grupo
-const extras = (c, x, hd, vs) => `<div class="extras"><details class="anexa"><summary>${ic('video')}Link do Google Meet</summary>${V.form(c, x, `${hd}meet"><p class="mini"><a href="https://meet.google.com/new" target="_blank" rel="noopener">Criar uma sala no Meet</a> e colar o link aqui.</p>${V.campo('Link', '<input type="url" name="link" required maxlength="200" placeholder="https://meet.google.com/abc-defg-hij">')}<div class="campos">${V.campo('Dia e hora', '<input type="datetime-local" name="quando">', 'Vazio chama agora')}${V.campo('Assunto', V.inp('texto', '', 'maxlength="200"'), 'Opcional')}</div><button class="btn p">Enviar link</button>`)}</details><details class="anexa"><summary>${ic('play')}Vídeo da biblioteca</summary>${V.form(c, x, `${hd}video">${V.campo('Vídeo', `<select name="video" required>${V.opcoes(vs)}</select>`)}${V.campo('Recado', V.inp('texto', '', 'maxlength="500"'))}<div class="acoes"><button class="btn p">Enviar vídeo</button>${V.btn('Subir outro', url('equipe-videos'), { c: 'vazio-b p' })}</div>`)}</details></div>`;
-function lerMeet(c) {
-  const l = c.post('link', 200).split('?')[0], q = c.post('quando'), m = /^(20\d\d-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d)$/.exec(q); if (!/^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(l) || /\/new$/.test(l)) return { erro: 'Use um link no formato https://meet.google.com/abc-defg-hij.' };
+const extras = (c, x, hd, vs) => `<div class="extras"><details class="anexa"><summary>${ic('video')}Link do Google Meet</summary>${V.form(c, x, `${hd}meet"><p class="mini"><a href="https://meet.google.com/new" target="_blank" rel="noopener">Criar uma sala no Meet</a> e colar o link aqui.</p>${V.campo('Link', `<input type="url" name="link"${c.meet ? '' : ' required'} maxlength="200" placeholder="https://meet.google.com/abc-defg-hij">`, c.meet ? 'Vazio cria a sala sozinha' : '')}<div class="campos">${V.campo('Dia e hora', '<input type="datetime-local" name="quando">', 'Vazio chama agora')}${V.campo('Assunto', V.inp('texto', '', 'maxlength="200"'), 'Opcional')}</div><button class="btn p">Enviar link</button>`)}</details><details class="anexa"><summary>${ic('play')}Vídeo da biblioteca</summary>${V.form(c, x, `${hd}video">${V.campo('Vídeo', `<select name="video" required>${V.opcoes(vs)}</select>`)}${V.campo('Recado', V.inp('texto', '', 'maxlength="500"'))}<div class="acoes"><button class="btn p">Enviar vídeo</button>${V.btn('Subir outro', url('equipe-videos'), { c: 'vazio-b p' })}</div>`)}</details></div>`;
+async function lerMeet(c) {
+  let l = c.post('link', 200).split('?')[0]; const q = c.post('quando'), m = /^(20\d\d-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d)$/.exec(q); if (!l) { const CM = require('./chamadas').pecas; if (await CM.tem(c.u.id)) { const x = await CM.criarSala(c.u.id); if (x.erro) return x; l = x.link; } }
+  if (!(D.ativo() && l.startsWith('/app/sala')) && (!/^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(l) || /\/new$/.test(l))) return { erro: 'Use um link no formato https://meet.google.com/abc-defg-hij.' };
   const d = m ? `${m[1]} ${m[2]}:${m[3]}:00` : null; if (q && (!m || Number.isNaN(ts(d)) || ts(d) < Date.now() - 6e5)) return { erro: 'Escolha um dia e horário que ainda não passaram.' }; return { link: l, quando: d };
 }
 
@@ -72,7 +74,7 @@ T['equipe-conversas'] = async c => {
 };
 
 const tela = async c => {
-  const u = c.u, k = await minha(u, c.id); if (!k || (k.lado === 'mentor') !== c.p.startsWith('equipe')) return c.simples('Não encontrada', 'Esta conversa não existe ou não é sua.', 404);
+  const u = c.u, k = await minha(u, c.id); c.meet = V.ehEquipe(u) && await require('./chamadas').pecas.tem(u.id); if (!k || (k.lado === 'mentor') !== c.p.startsWith('equipe')) return c.simples('Não encontrada', 'Esta conversa não existe ou não é sua.', 404);
   const id = k.id, ms = (await db.todos('SELECT * FROM mensagens WHERE conversa_id = ? ORDER BY id DESC LIMIT 100', [id])).reverse(), pode = await podeEscrever(u, k), fora = !pode && !k.bloqueada && !await mentorAtende(k), ment = k.lado === 'mentor', x = url('conversa-enviar', { id }), fim = ms.at(-1)?.id || 0; await leu(k, fim);
   const hd = '<input type="hidden" name="acao" value="';
   c.pagina('Mensagens', `<div class="duas"><div class="lado-l">${await ladoTodo(u, 'c' + id)}</div><section class="chat papo" data-papo="${url('conversa-json', { id })}" data-ultimo="${fim}" data-leu="${k[k.outro + '_leu']}"><header class="chat-c"><div><h2>${ment ? `<a href="${url('equipe-aluno', { id: k.aluno_id })}">${e(k.outroNome)}</a>` : e(k.outroNome)}</h2><p class="mini" data-papo-on>${ment ? 'Aluno' : 'Mentor'}</p></div><div class="acoes">${!pode ? '' : ment ? V.form(c, url('chamar'), `<input type="hidden" name="id" value="${id}"><button class="btn vazio-b p" name="tipo" value="voz">${ic('telefone')}Voz</button><button class="btn p" name="tipo" value="video">${ic('video')}Vídeo</button>`, { c: 'acoes' }) : V.form(c, x, `${hd}pedir"><button class="btn vazio-b p">${ic('video')}Pedir chamada</button>`)}</div></header>
@@ -89,9 +91,9 @@ T['conversa-enviar'] = async c => {
   if (!await podeEscrever(c.u, k)) return no('Esta conversa não aceita novas mensagens.');
   const cid = cidDe(c); if (cid && await db.valor('SELECT COUNT(*) FROM mensagens WHERE conversa_id = ? AND autor_id = ? AND cid = ? AND criado > NOW() - INTERVAL 1 DAY', [k.id, c.u.id, cid])) return sim();
   if (await bloqueado('msg:' + c.u.id, 150, 10)) return no('Você enviou muitas mensagens. Aguarde um pouco.'); await tentativa('msg:' + c.u.id);
-  if (a === 'pedir') { if (k.lado !== 'aluno') return sim(); if (await bloqueado('pede:' + k.id, 2, 30)) return no('Seu pedido já foi enviado. O mentor chama quando puder.'); await tentativa('pede:' + k.id); await enviar(k, { autor: c.u.id, texto: 'Podemos fazer uma chamada?' }); c.aviso('Pedido enviado. Quando o mentor chamar, o convite aparece na tela.'); return c.ir(k.aqui); }
+  if (a === 'pedir') { if (k.lado !== 'aluno') return sim(); if (await bloqueado('pede:' + k.id, 2, 30)) return no('Seu pedido já foi enviado. O mentor chama quando puder.'); await tentativa('pede:' + k.id); await enviar(k, { autor: c.u.id, texto: 'Podemos fazer uma chamada?' }); if (D.ativo()) { await db.q("INSERT INTO mensagens (conversa_id, autor_id, texto, criado) VALUES (?, ?, 'Claro! Estou te chamando agora.', NOW())", [k.id, k.mentor_id]); await db.q("INSERT INTO chamadas (conversa_id, de_id, tipo, criado) VALUES (?, ?, 'video', NOW())", [k.id, k.mentor_id]); } c.aviso('Pedido enviado. Quando o mentor chamar, o convite aparece na tela.'); return c.ir(k.aqui); }
   if (a === 'meet') {
-    const m = k.lado === 'mentor' ? lerMeet(c) : { erro: 'Use um link no formato https://meet.google.com/abc-defg-hij.' }; if (m.erro) return no(m.erro);
+    const m = k.lado === 'mentor' ? await lerMeet(c) : { erro: 'Use um link no formato https://meet.google.com/abc-defg-hij.' }; if (m.erro) return no(m.erro);
     const id = await enviar(k, { autor: c.u.id, tipo: 'meet', texto: t.slice(0, 200), link: m.link, quando: m.quando }); if (m.quando) await db.q('INSERT INTO tarefas (usuario_id, titulo, dia) VALUES (?, ?, ?)', [k.aluno_id, `Encontro no Meet com ${primeiro(k.mentor)} às ${m.quando.slice(11, 16)}`, m.quando.slice(0, 10)]); return sim(id);
   }
   if (a === 'video') { const v = k.lado === 'mentor' && await VD.escolhido(c.post('video')); if (!v) return no('Escolha um vídeo.'); await enviar(k, { autor: c.u.id, texto: t, video: v }); return sim(); }
@@ -118,11 +120,13 @@ T.chamar = async c => {
   const k = c.POST && await minha(c.u, Number(c.post('id')) || 0); if (!k || k.lado !== 'mentor' || !await podeEscrever(c.u, k)) return c.ir(url('conversas'));
   for (const h of await db.todos("SELECT h.* FROM chamadas h JOIN conversas k ON k.id = h.conversa_id WHERE h.status IN ('tocando', 'ativa') AND (h.conversa_id = ? OR k.mentor_id = ?)", [k.id, c.u.id])) await encerrar(h, h.status === 'ativa' ? 'encerrada' : 'perdida');
   if (await db.valor("SELECT COUNT(*) FROM chamadas h JOIN conversas k ON k.id = h.conversa_id WHERE k.aluno_id = ? AND h.status IN ('tocando', 'ativa')", [k.aluno_id])) { c.aviso(`${primeiro(k.aluno)} está em outra chamada. Tente daqui a pouco.`, 'erro'); return c.ir(k.aqui); }
+  if (D.ativo()) return c.ir(url('sala', { k: k.id }));
   const id = (await db.q('INSERT INTO chamadas (conversa_id, de_id, tipo, criado) VALUES (?, ?, ?, NOW())', [k.id, c.u.id, c.post('tipo') === 'voz' ? 'voz' : 'video'])).insertId;
   await notificar(k.aluno_id, { categoria: 'conversas', titulo: `${primeiro(k.mentor)} está chamando você`, texto: 'Toque para atender.', link: url('chamada', { id }), botao: 'Atender', icone: 'telefone', canais: ['painel'], chave: 'chamada:' + id }); c.ir(url('chamada', { id }));
 };
 T.chamada = async c => {
   const x = await chamadaMinha(c.u, c.id); if (!x) return c.simples('Chamada não encontrada', 'Ela não existe ou não é sua.', 404); const { h, k } = x;
+  if (D.ativo()) { if (c.POST) await encerrar(h, 'recusada'); else await db.q('DELETE FROM chamadas WHERE id = ?', [h.id]); return c.POST && c.req.get('x-opkey') ? c.res.json({ ok: true }) : c.ir(c.POST ? k.aqui : url('sala', { k: k.id })); }
   if (c.POST) { await encerrar(h, c.post('acao') === 'recusar' && h.status === 'tocando' ? 'recusada' : h.status === 'ativa' ? 'encerrada' : 'perdida'); return c.req.get('x-opkey') ? c.res.json({ ok: true }) : c.ir(k.aqui); }
   if (!['tocando', 'ativa'].includes(h.status) || await vencer(h)) { c.aviso('Esta chamada já terminou.'); return c.ir(k.aqui); }
   const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, ...(env.TURN_URL ? [{ urls: env.TURN_URL.split(',').map(s => s.trim()), username: env.TURN_USUARIO || '', credential: env.TURN_SENHA || '' }] : [])], b = (n, i, t, cl = '') => `<button type="button" class="ch-b ${cl}" data-ch="${n}">${ic(i)}<span>${t}</span></button>`;

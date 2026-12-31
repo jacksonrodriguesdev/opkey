@@ -1,7 +1,7 @@
 const mysql = require('mysql2/promise');
 const crypto = require('crypto');
 const { hashSenha } = require('./senha');
-const env = process.env;
+const env = process.env, D = require('./demo');
 let pool = null, pronto = false, tentando = null, ultima = 0, erro = '';
 // Aceita DATABASE_URL (a Hostinger cadastra sozinha ao ligar o banco) ou as variáveis DB_*.
 function acessos() {
@@ -25,6 +25,17 @@ async function abrir(a, criou) {
     return abrir(a, true);
   }
 }
+// Tabelas, colunas novas e conteúdo inicial. Serve às tabelas reais e às de exemplo.
+async function montar(c) {
+  for (const t of require('./tabelas')) await c.query(t);
+  const tem = new Set((await c.query('SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()'))[0].map(x => x.t + '.' + x.c));
+  for (const [t, col, def] of require('./tabelas').colunas) if (!tem.has((D.ativo() ? D.PRE : '') + t + '.' + col)) await c.query(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
+  if (!(await c.query('SELECT COUNT(*) n FROM questoes'))[0][0].n) {
+    const qs = require('./questoes.json');
+    await c.query('INSERT INTO questoes (area, enunciado, alternativas, correta, explicacao) VALUES ?', [qs.map(x => [x[0], x[1], JSON.stringify(x[2]), x[3], x[4]])]);
+  }
+  await require('./semente')(c);
+}
 async function iniciar() {
   const f = faltam(); if (f.length) throw new Error('faltam as variáveis ' + f.join(', '));
   if (!pool) {
@@ -37,14 +48,7 @@ async function iniciar() {
   const c = await pool.getConnection();
   try {
     await c.query("SELECT GET_LOCK('opkey_inicio', 20)");
-    for (const t of require('./tabelas')) await c.query(t);
-    const tem = new Set((await c.query('SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()'))[0].map(x => x.t + '.' + x.c));
-    for (const [t, col, def] of require('./tabelas').colunas) if (!tem.has(t + '.' + col)) await c.query(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
-    if (!(await c.query('SELECT COUNT(*) n FROM questoes'))[0][0].n) {
-      const qs = require('./questoes.json');
-      await c.query('INSERT INTO questoes (area, enunciado, alternativas, correta, explicacao) VALUES ?', [qs.map(x => [x[0], x[1], JSON.stringify(x[2]), x[3], x[4]])]);
-    }
-    await require('./semente')(c);
+    await montar(c);
     if (!(await c.query('SELECT COUNT(*) n FROM usuarios WHERE admin = 1'))[0][0].n) {
       const em = (env.ADMIN_EMAIL || '').trim().toLowerCase(), s = env.ADMIN_SENHA || '';
       if (!em || s.length < 10) console.warn('Opkey: sem acesso de dono. Defina ADMIN_EMAIL e ADMIN_SENHA (10 caracteres ou mais) e reinicie.');
@@ -53,6 +57,11 @@ async function iniciar() {
     const zera = (env.DUAS_ETAPAS_ZERAR || '').trim().toLowerCase(); if (zera) { await c.execute('DELETE d FROM duas_etapas d JOIN usuarios u ON u.id = d.usuario_id WHERE u.email = ?', [zera]); console.warn('Opkey: verificação em duas etapas desligada para a conta em DUAS_ETAPAS_ZERAR. Apague essa variável.'); }
   } finally { await c.query("SELECT RELEASE_LOCK('opkey_inicio')").catch(() => {}); c.release(); }
 }
+// Conexão que entende o modo apresentação
+const comSql = c => new Proxy(c, { get: (o, k) => k === 'query' || k === 'execute' ? (s, ...v) => o[k](typeof s === 'string' ? D.sql(s) : s, ...v) : typeof o[k] === 'function' ? o[k].bind(o) : o[k] });
+const conexaoSql = async () => comSql(await pool.getConnection());
+async function apagarDemo() { const c = await pool.getConnection(); try { await c.query('SET FOREIGN_KEY_CHECKS = 0'); for (const t of D.nomes()) await c.query('DROP TABLE IF EXISTS ' + D.PRE + t); } finally { await c.query('SET FOREIGN_KEY_CHECKS = 1').catch(() => {}); c.release(); } }
+async function montarDemo() { await apagarDemo(); const c = await conexaoSql(); try { await montar(c); } finally { c.release(); } }
 // Se o banco falhar, o site público continua e a plataforma tenta de novo a cada 15 segundos.
 function preparar() {
   if (pronto) return Promise.resolve(true);
@@ -62,10 +71,10 @@ function preparar() {
   return tentando;
 }
 const fazer = c => ({
-  q: async (s, v = []) => (await c.execute(s, v))[0],
-  um: async (s, v = []) => (await c.execute(s, v))[0][0] || null,
-  todos: async (s, v = []) => (await c.execute(s, v))[0],
-  valor: async (s, v = []) => { const r = (await c.execute(s, v))[0][0]; return r ? Object.values(r)[0] : null; },
+  q: async (s, v = []) => (await c.execute(D.sql(s), v))[0],
+  um: async (s, v = []) => (await c.execute(D.sql(s), v))[0][0] || null,
+  todos: async (s, v = []) => (await c.execute(D.sql(s), v))[0],
+  valor: async (s, v = []) => { const r = (await c.execute(D.sql(s), v))[0][0]; return r ? Object.values(r)[0] : null; },
 });
 // A hospedagem fecha conexões paradas. Uma leitura que cair nisso é repetida uma vez; escrita nunca se repete sozinha.
 const CAIU = new Set(['PROTOCOL_CONNECTION_LOST', 'ECONNRESET', 'EPIPE', 'ECONNREFUSED', 'ETIMEDOUT', 'ER_SERVER_SHUTDOWN', 'ER_CON_COUNT_ERROR', 'ER_TOO_MANY_USER_CONNECTIONS', 'ER_USER_LIMIT_REACHED', 'ER_CLIENT_INTERACTION_TIMEOUT']);
@@ -77,4 +86,4 @@ async function ping() { if (!pool) return null; const t = Date.now(); try { awai
 async function tx(f, n = 0) { try { return await umaTx(f); } catch (x) { if (n > 4 || !['ER_LOCK_DEADLOCK', 'ER_CHECKREAD'].includes(x.code)) throw x; await new Promise(k => setTimeout(k, 30 + Math.random() * 120)); return tx(f, n + 1); } }
 async function umaTx(f) { const c = await pool.getConnection(); try { await c.beginTransaction(); const r = await f(fazer(c)); await c.commit(); return r; } catch (x) { await c.rollback().catch(() => {}); throw x; } finally { c.release(); } }
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-module.exports = { ping, semBanco, conexao: () => pool.getConnection(), preparar, faltam, situacao: () => ({ pronto, erro }), q: via('q'), um: via('um'), todos: via('todos'), valor: via('valor'), tx, sha };
+module.exports = { montarDemo, apagarDemo, conexaoSql, ping, semBanco, conexao: () => pool.getConnection(), preparar, faltam, situacao: () => ({ pronto, erro }), q: via('q'), um: via('um'), todos: via('todos'), valor: via('valor'), tx, sha };

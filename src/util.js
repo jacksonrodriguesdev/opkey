@@ -14,9 +14,9 @@ const igual = (a, b) => { a = Buffer.from(String(a)); b = Buffer.from(String(b))
 const emailOk = s => /^[^\s@<>"(),;:]+@[^\s@<>"(),;:]+\.[a-z]{2,}$/i.test(s) && s.length <= 190;
 const senhaOk = s => typeof s === 'string' && [...s].length >= 8 && Buffer.byteLength(s) <= 200;
 
-let aj = null, ajT = 0;
-async function ajustes() { if (!aj || Date.now() - ajT > 10000) { aj = Object.fromEntries((await db.todos('SELECT chave, valor FROM ajustes')).map(x => [x.chave, x.valor])); ajT = Date.now(); } return aj; }
-const limparAjustes = () => { aj = null; };
+const guardado = {}, modo = () => require('./demo').ativo() ? 'demo' : 'real';
+async function ajustes() { const m = modo(); if (!guardado[m] || Date.now() - guardado[m].t > 10000) guardado[m] = { t: Date.now(), v: Object.fromEntries((await db.todos('SELECT chave, valor FROM ajustes')).map(x => [x.chave, x.valor])) }; return guardado[m].v; }
+const limparAjustes = () => { delete guardado[modo()]; };
 
 const bloqueado = async (k, max, min) => await db.valor(`SELECT COUNT(*) FROM tentativas WHERE chave = ? AND quando > NOW() - INTERVAL ${Number(min)} MINUTE`, [db.sha(k)]) >= max;
 const tentativa = async k => { await db.q('INSERT INTO tentativas (chave, quando) VALUES (?, NOW())', [db.sha(k)]); if (Math.random() < .02) { await db.q('DELETE FROM tentativas WHERE quando < NOW() - INTERVAL 1 DAY'); await db.q('DELETE FROM sessoes WHERE expira < NOW()'); } };

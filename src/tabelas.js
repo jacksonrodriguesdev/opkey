@@ -71,6 +71,8 @@ module.exports = [
   `CREATE TABLE IF NOT EXISTS prova_questoes (prova_id INT UNSIGNED NOT NULL, ordem INT NOT NULL, questao_id INT UNSIGNED NOT NULL, PRIMARY KEY (prova_id, ordem), FOREIGN KEY (prova_id) REFERENCES provas (id) ON DELETE CASCADE, FOREIGN KEY (questao_id) REFERENCES questoes (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   // anotações do mentor sobre o aluno. "visivel" decide se o aluno lê em Meu plano
   `CREATE TABLE IF NOT EXISTS acompanhamentos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, aluno_id INT UNSIGNED NOT NULL, mentor_id INT UNSIGNED NULL, texto TEXT NOT NULL, visivel TINYINT NOT NULL DEFAULT 1, criado DATETIME NOT NULL, KEY a (aluno_id, id), FOREIGN KEY (aluno_id) REFERENCES usuarios (id) ON DELETE CASCADE, FOREIGN KEY (mentor_id) REFERENCES usuarios (id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // autorização do Google Meet de cada pessoa da equipe, cifrada
+  `CREATE TABLE IF NOT EXISTS meet_contas (usuario_id INT UNSIGNED PRIMARY KEY, autorizacao TEXT NOT NULL, criado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 // Colunas novas em tabelas que já existem no ar. Só acrescenta, nunca apaga.
 module.exports.colunas = [
