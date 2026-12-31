@@ -141,3 +141,9 @@ form .moradia .chip-r{width:auto;flex:none;padding:0;border:0;background:none;di
 /* exemplos */
 .tccs{display:grid}.tccs li{padding:16px 0;border-top:1px solid var(--linha)}.tccs li:first-child{border:0;padding-top:4px}.tccs a{font-weight:600;font-size:17px;line-height:1.35}.tccs p{margin:6px 0 0}.reds{flex-wrap:wrap}.modelo .texto{font-size:17px;line-height:1.7;max-width:74ch}
 .aviso.lembra{background:var(--sol-c);color:var(--sol-t)}.aviso.lembra a{color:inherit}
+
+.compara table{min-width:720px}.compara th,.compara td{padding:12px 14px;font-size:14px}.compara thead th{color:var(--tinta);font:700 15px var(--tit);vertical-align:bottom}.compara thead small{display:block;font:400 13px Inter,sans-serif;color:var(--cinza)}.compara tbody th{color:var(--tinta);font-size:14px;position:sticky;left:0;background:var(--folha);min-width:150px}.compara .eu{background:var(--roxo-c)}.compara .tem .ic{color:var(--roxo-f)}.compara .nao-tem{color:var(--cinza)}
+.fora-p>div:not(.dir)>b{color:var(--cinza);font-weight:600}.fora-p .bola{background:var(--papel);color:var(--cinza)}
+.pessoa{display:flex;gap:12px;align-items:center}.pessoa small{display:block;color:var(--cinza)}
+.nota-m{border-left:3px solid var(--roxo);padding:2px 0 2px 14px;margin:14px 0}.nota-m p{margin:0 0 4px}.nota-m small{color:var(--cinza)}
+.junto{white-space:nowrap}
