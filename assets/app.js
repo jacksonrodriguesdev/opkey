@@ -88,6 +88,7 @@
     arq.addEventListener('loadedmetadata', function () { if (pos0 > 5 && pos0 < arq.duration - 5) arq.currentTime = pos0; }); arq.addEventListener('play', function () { tocando = true; }); arq.addEventListener('pause', function () { tocando = false; if (!arq.ended) salva(arq.currentTime); }); arq.addEventListener('ended', function () { salva(0); }); arq.addEventListener('timeupdate', function () { if (Date.now() - ult > 10000) { ult = Date.now(); salva(arq.currentTime); } });
     vd = null;
   }
+  D.querySelectorAll('[data-lista-id]').forEach(function (x) { var f = x.form, h = f.elements[x.dataset.listaId], ops = [].slice.call(D.getElementById(x.getAttribute('list')).options); var acha = function () { var o = ops.filter(function (y) { return y.value === x.value; }); h.value = o.length === 1 ? o[0].dataset.id : ''; }; x.addEventListener('input', acha); x.addEventListener('change', acha); var ini = ops.filter(function (y) { return h.value && y.dataset.id === h.value; })[0]; if (ini) x.value = ini.value; });
   D.querySelectorAll('[data-seleciona]').forEach(function (x) { x.addEventListener('focus', function () { x.select(); }); });
   if (vd) {
     var yt = vd.dataset.tipo === 'yt', bn = vd.dataset.tipo === 'bn', alvo = new URL(vd.src).origin, salvo = +vd.dataset.pos, ultimo = 0, manda = function (o) { vd.contentWindow.postMessage(JSON.stringify(o), alvo); };
