@@ -66,7 +66,7 @@ const PLANOS = [ // nome, preço, preço anterior, detalhe, itens, botão, ícon
   ['Mentoria Completa ENEM', 'R$ 239,00/mês', 'R$ 398,00', '', ['Redação semanal com áudio', '4 encontros ao vivo por mês', 'Simulação ENEM', 'Dúvidas no WhatsApp'], 'Garantir 40% OFF', 'workspace_premium', 1, '20,16,74', '40% OFF'],
   ['Mentoria Redação 4x', 'R$ 119,90/mês', 'R$ 199,90', '', ['4 correções por mês', 'Devolutiva em áudio', 'Banco de temas'], 'Garantir 40% OFF', 'edit_note', 5, '6,78,59', '40% OFF'],
   ['Trilha Humanas + ENEM', 'R$ 169,00/mês', '', 'História, Geografia e Atualidades', ['4 aulas ao vivo', 'Simulação mensal com revisão'], 'Entrar na trilha', 'public', 3, '109,40,217', 'Com simulação'],
-  ['Combo Simulado ENEM', 'R$ 79,00', '', 'Pacote mensal', ['2 simulações de Humanas e Redação', 'Gabarito comentado em vídeo'], 'Começar simulados', 'timer', 2, '180,83,9', 'Com simulação'],
+  ['Combo Simulado ENEM', 'R$ 79,00', '', 'Pacote mensal', ['2 simulações de Humanas e Redação', 'Gabarito comentado'], 'Começar simulados', 'timer', 2, '180,83,9', 'Com simulação'],
   ['Correção Avulsa Express', 'R$ 29,90', '', 'Por redação enviada', ['Correção linha a linha em até 48h', 'Áudio explicativo'], 'Enviar redação', 'rate_review', 1, '12,53,110', 'Para testar'],
   ['Guia Nota 900+ e Checklist', 'R$ 15,99', '', 'Pagamento único', ['Checklist das 5 competências', 'Modelos de repertório'], 'Quero o guia', 'menu_book', 2, '20,16,74', 'Acesso imediato'],
   ['Resenha e Fichamento', 'R$ 47,50', '', 'Orientação pontual', ['Estrutura de resenha crítica', 'Citações na norma ABNT'], 'Solicitar', 'article', 4, '6,78,59', 'Faculdade e escola'],
