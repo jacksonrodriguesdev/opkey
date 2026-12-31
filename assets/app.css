@@ -140,3 +140,4 @@ progress{width:100%;height:12px;appearance:none;border:0;border-radius:6px;overf
 form .moradia .chip-r{width:auto;flex:none;padding:0;border:0;background:none;display:inline-block}@media(max-width:560px){.passos-c li{flex:1}.passos-c [aria-current]{flex:4}}
 /* exemplos */
 .tccs{display:grid}.tccs li{padding:16px 0;border-top:1px solid var(--linha)}.tccs li:first-child{border:0;padding-top:4px}.tccs a{font-weight:600;font-size:17px;line-height:1.35}.tccs p{margin:6px 0 0}.reds{flex-wrap:wrap}.modelo .texto{font-size:17px;line-height:1.7;max-width:74ch}
+.aviso.lembra{background:var(--sol-c);color:var(--sol-t)}.aviso.lembra a{color:inherit}

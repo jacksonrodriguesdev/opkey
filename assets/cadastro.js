@@ -21,12 +21,16 @@
   var E = q('[data-endereco]');
   if (E) {
     var ap = q('[data-apto]', E), cep = q('[data-cep]', E), av = q('[data-cep-t]', E), ult = cep.value.replace(/\D/g, ''), c = function (n) { return q('[name=' + n + ']', E); };
-    var tipo = function () { var v = (q('[name=moradia]:checked', E) || {}).value; ap.hidden = v !== 'apto' && v !== 'comercial'; c('unidade').required = v === 'apto'; }; qa('[name=moradia]', E).forEach(function (r) { r.addEventListener('change', tipo); }); tipo(); cep.required = true;
+    var tipo = function () { var v = (q('[name=moradia]:checked', E) || {}).value; ap.hidden = v !== 'apto' && v !== 'comercial'; c('unidade').required = v === 'apto'; }; qa('[name=moradia]', E).forEach(function (r) { r.addEventListener('change', tipo); }); tipo();
+    var pais = q('[data-pais]', E), br = function () { return pais.value === 'br'; }, onde = function () { var b = br(); q('[data-uf]', E).hidden = !b; c('uf').required = b; c('uf').disabled = !b; q('[data-fora]', E).hidden = b; q('.ajuda-cep', E).hidden = !b; q('[data-cep-r]', E).textContent = b ? 'CEP' : 'Código postal'; cep.required = b; cep.placeholder = b ? '96200-000' : 'Opcional'; cep.inputMode = b ? 'numeric' : 'text'; c('bairro').required = b; }; pais.addEventListener('change', onde); onde();
     cep.addEventListener('input', function () {
+      if (!br()) return;
       var n = cep.value.replace(/\D/g, '').slice(0, 8), fim = cep.selectionStart === cep.value.length; if (fim) cep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n; if (n.length !== 8 || n === ult) return; ult = n; av.textContent = 'Buscando o endereço…';
       fetch('/app/cep?c=' + n, { headers: { 'X-Opkey': '1' } }).then(function (r) { return r.json(); }).then(function (j) { if (ult !== n) return; if (j.erro) { av.textContent = j.erro; return; } ['rua', 'bairro', 'cidade', 'uf'].forEach(function (k) { if (j[k]) c(k).value = j[k]; }); av.textContent = j.rua ? 'Achamos sua rua. Agora o número.' : 'Achamos sua cidade. Complete a rua e o bairro.'; (j.rua ? c('numero') : c('rua')).focus(); }).catch(function () { av.textContent = 'A busca não respondeu. Preencha à mão.'; });
     });
   }
+  // um envio só, mesmo com clique duplo
+  qa('.cartao form[method=post]').forEach(function (f) { f.addEventListener('submit', function (e) { if (f.dataset.foi) return e.preventDefault(); f.dataset.foi = 1; setTimeout(function () { f.dataset.foi = ''; }, 8000); }); }); addEventListener('pageshow', function () { qa('form').forEach(function (f) { f.dataset.foi = ''; }); });
   // e-mail com erro de digitação
   var M = q('[data-email]');
   if (M) { var dica = q('[data-email-t]'); M.addEventListener('blur', function () { dica.textContent = ''; var v = M.value.trim(); if (!/@.+\../.test(v)) return; fetch('/app/confere-email?e=' + encodeURIComponent(v.split('@')[1])).then(function (r) { return r.json(); }).then(function (j) { if (!j.dominio) return; var b = el('button', 'link', v.split('@')[0] + '@' + j.dominio); b.type = 'button'; b.onclick = function () { M.value = b.textContent; dica.textContent = ''; }; dica.textContent = 'Você quis dizer '; dica.appendChild(b); dica.appendChild(D.createTextNode('?')); }).catch(function () {}); }); }
