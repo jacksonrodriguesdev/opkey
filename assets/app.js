@@ -82,7 +82,13 @@
   if (es) { ['pointerdown', 'keydown', 'scroll', 'pointermove'].forEach(function (k) { addEventListener(k, function () { visto = Date.now(); }, { passive: true }); }); setInterval(function () { if (D.hidden || !(tocando || Date.now() - visto < 150000)) return; soma += 5; if (soma >= 60) { soma = 0; enviar('/app/tempo').catch(function () {}); } }, 5000); }
 
   // vídeo: guarda o ponto em que parou
-  var vd = D.getElementById('video');
+  var vd = D.getElementById('video'), arq = vd && vd.tagName === 'VIDEO' ? vd : null;
+  if (arq) {
+    var pos0 = +arq.dataset.pos, ult = 0, salva = function (s) { if (arq.dataset.url) enviar(arq.dataset.url, { acao: 'posicao', s: Math.floor(s) }).catch(function () {}); };
+    arq.addEventListener('loadedmetadata', function () { if (pos0 > 5 && pos0 < arq.duration - 5) arq.currentTime = pos0; }); arq.addEventListener('play', function () { tocando = true; }); arq.addEventListener('pause', function () { tocando = false; if (!arq.ended) salva(arq.currentTime); }); arq.addEventListener('ended', function () { salva(0); }); arq.addEventListener('timeupdate', function () { if (Date.now() - ult > 10000) { ult = Date.now(); salva(arq.currentTime); } });
+    vd = null;
+  }
+  D.querySelectorAll('[data-seleciona]').forEach(function (x) { x.addEventListener('focus', function () { x.select(); }); });
   if (vd) {
     var yt = vd.dataset.tipo === 'yt', bn = vd.dataset.tipo === 'bn', alvo = new URL(vd.src).origin, salvo = +vd.dataset.pos, ultimo = 0, manda = function (o) { vd.contentWindow.postMessage(JSON.stringify(o), alvo); };
     var guarda = function (s, fim) { s = Math.floor(s); if (Math.abs(s - salvo) < 10 && !fim) return; if (Date.now() - ultimo < 9000 && !fim) return; ultimo = Date.now(); salvo = s; if (vd.dataset.url) enviar(vd.dataset.url, { acao: 'posicao', s: s }).catch(function () {}); };
